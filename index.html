@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fluidity</title>
-<meta name="claude:search" content="Fluidity is a gamified calisthenics and breakdance training app with a short morning mobility routine and an evening strength routine, built for complete beginners. You pick a routine, an end-goal path such as windmills or a first pull-up, or build your own, with categories for strength, flexibility, animal movement, meditation and parallette or pull-up bar work, check in on back and shoulder comfort, follow a guided workout player with timers, form cues and gentler swaps, and earn XP, ranks, streaks and coins to unlock breaking moves and spend in a reward shop. Each exercise has an animated stick-figure demo. The home screen has quick tabs for morning, evening and your current focus. Dark street-style look with neon accents, like a habit tracker crossed with a fitness game.">
+<meta name="claude:search" content="Fluidity is a gamified calisthenics and breakdance training app with a short morning mobility routine and an evening strength routine, built for complete beginners. You pick a routine, an end-goal path such as windmills or a first pull-up, or build your own, with categories for strength, flexibility, animal movement, meditation and parallette or pull-up bar work, check in on back and shoulder comfort, follow a guided workout player with timers, form cues and gentler swaps, and earn XP, ranks, streaks and coins to unlock breaking moves and spend in a reward shop. Each exercise has an animated stick-figure demo. The home screen has quick tabs for morning, evening and your current focus. A four-branch skill tree (breaking, strength, mobility, animal) unlocks from the exercises you complete and feeds drills into your routines. Dark street-style look with neon accents, like a habit tracker crossed with a fitness game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
@@ -840,8 +840,8 @@ const EX={
   why:"Supple forearms protect the wrists, which take a lot of load in crawling and freezes.",avoid:"Gentle only. No sharp stretch.",alt:null},
 };
 
-const MORNING=["intention","catcow","hip9090","hipflexor","tibraise","backwalk","kneewall","wallslide","birddog"];
-const EVENING=["wristprep","curlup","sideplank","deadbug","sideER","splitsquat","wallpush","toprock","SKILL","childpose","figure4","hamstring","bodyScan"];
+const MORNING=["intention","catcow","hip9090","hipflexor","tibraise","backwalk","kneewall","MOBSKILL","wallslide","birddog"];
+const EVENING=["wristprep","curlup","sideplank","deadbug","sideER","splitsquat","wallpush","STRENGTH","toprock","SKILL","childpose","figure4","hamstring","bodyScan"];
 const RECOVERY=["seatedCatcow","croc","wipers","anklePump","scapSqueeze","braceBreath","backstep","breath9090"];
 
 const CATS=[
@@ -913,14 +913,43 @@ const PHASES=[
 
 const RANKS=[{n:"Rookie",xp:0},{n:"Toprocker",xp:1000},{n:"Footwork Specialist",xp:3500},{n:"Freeze Master",xp:8000},{n:"Powermove Legend",xp:16000}];
 
+/* Skill tree: 4 branches. Nodes unlock from sessions, phase, a prerequisite node and,
+   most of all, how many times you have completed specific exercises (req.ex). Each branch feeds a slot in a routine. */
+const BRANCHES=[
+ {id:"breaking",name:"Breaking",icon:"Music",slotKey:"activeSkill",slotName:"Evening breaking drill",desc:"Freeze and footwork preps. Your active drill goes in the evening routine."},
+ {id:"strength",name:"Strength",icon:"Zap",slotKey:"activeStrength",slotName:"Evening strength drill",desc:"Pull-up bar and parallette progressions. Your active drill goes in the evening routine."},
+ {id:"mobility",name:"Mobility",icon:"RefreshCw",slotKey:"activeMorning",slotName:"Morning skill drill",desc:"Deep squat, hip and knee range. Your active drill goes in the morning routine."},
+ {id:"animal",name:"Animal",icon:"Activity",slotKey:"activeMorning",slotName:"Morning skill drill",desc:"Crawling and flow patterns. Shares the morning skill slot with Mobility."},
+];
 const SKILLS=[
- {id:"toprock",name:"Toprock Basics",drill:"toprock",req:{},desc:"Your starting move. Already in every evening routine."},
- {id:"footwork",name:"Footwork Prep",drill:"kickTap",req:{morning:3},desc:"Kick-outs with hands raised."},
- {id:"frog",name:"Frog Stand Prep",drill:"frogLean",req:{evening:4},desc:"Your first freeze, toes down."},
- {id:"sixstep",name:"Six-Step Prep",drill:"sixWalk",req:{morning:8,skill:"footwork"},desc:"The classic footwork circle, slowed down."},
- {id:"turtle",name:"Turtle Freeze Prep",drill:"turtleLean",req:{evening:8,skill:"frog",phase:1},desc:"Elbow-shelf balance from the knees."},
- {id:"baby",name:"Baby Freeze Prep",drill:"babyLean",req:{evening:14,skill:"turtle",phase:1},desc:"One-side freeze lean, feet down."},
- {id:"chair",name:"Chair Freeze Prep",drill:"chairLean",req:{evening:22,skill:"baby",phase:2},desc:"Rehearse the chair support at low load."},
+ {id:"toprock",branch:"breaking",name:"Toprock Basics",drill:"toprock",req:{},desc:"Your starting move. Always in the evening routine."},
+ {id:"footwork",branch:"breaking",name:"Footwork Prep",drill:"kickTap",req:{morning:3,ex:{toprock:3}},desc:"Kick-outs with hands raised."},
+ {id:"frog",branch:"breaking",name:"Frog Stand Prep",drill:"frogLean",req:{evening:4,ex:{wristprep:4,wallpush:4}},desc:"Your first freeze, toes down."},
+ {id:"sixstep",branch:"breaking",name:"Six-Step Prep",drill:"sixWalk",req:{skill:"footwork",ex:{kickTap:6}},desc:"The classic footwork circle, slowed down."},
+ {id:"turtle",branch:"breaking",name:"Turtle Freeze Prep",drill:"turtleLean",req:{skill:"frog",phase:1,ex:{frogLean:6,sideplank:8}},desc:"Elbow-shelf balance from the knees."},
+ {id:"baby",branch:"breaking",name:"Baby Freeze Prep",drill:"babyLean",req:{skill:"turtle",phase:1,ex:{turtleLean:6}},desc:"One-side freeze lean, feet down."},
+ {id:"chair",branch:"breaking",name:"Chair Freeze Prep",drill:"chairLean",req:{skill:"baby",phase:2,ex:{babyLean:8}},desc:"Rehearse the chair support at low load."},
+
+ {id:"s-hang",branch:"strength",name:"Supported Hang",drill:"feetHang",req:{},desc:"Feet on a step, gentle shoulder opening."},
+ {id:"s-psup",branch:"strength",name:"Parallette Support",drill:"pSupport",req:{ex:{wallpush:5}},desc:"Straight-arm support, feet down."},
+ {id:"s-scap",branch:"strength",name:"Scap Pulls",drill:"scapPull",req:{skill:"s-hang",ex:{feetHang:5,wallslide:6}},desc:"Set the shoulder before you pull."},
+ {id:"s-tuck",branch:"strength",name:"Hanging Knee Tucks",drill:"tuckRaise",req:{skill:"s-scap",ex:{scapPull:6,deadbug:6}},desc:"Compression strength while hanging."},
+ {id:"s-lprep",branch:"strength",name:"L-Sit Hip Lifts",drill:"pTuckPrep",req:{skill:"s-psup",ex:{pSupport:6,deadbug:6}},desc:"Press down and lift one foot."},
+ {id:"s-neg",branch:"strength",name:"Chin-Up Negatives",drill:"chinNeg",req:{skill:"s-scap",phase:1,ex:{scapPull:10}},desc:"Slow lowering from the top."},
+ {id:"s-ltuck",branch:"strength",name:"Tuck L-Sit",drill:"pTuck",req:{skill:"s-lprep",phase:1,ex:{pTuckPrep:8}},desc:"Both feet up, short holds."},
+ {id:"s-pull",branch:"strength",name:"First Pull-Up",drill:"pullUp",req:{skill:"s-neg",phase:2,ex:{chinNeg:12}},desc:"Your first full rep."},
+
+ {id:"m-squat",branch:"mobility",name:"Supported Deep Squat",drill:"squatHold",req:{},desc:"The base position for floorwork."},
+ {id:"m-wgs",branch:"mobility",name:"World's Greatest Stretch",drill:"worldsGreatest",req:{morning:3,ex:{hipflexor:4}},desc:"Hips, groin and upper back in one move."},
+ {id:"m-ape",branch:"mobility",name:"Ape Shuffle",drill:"apeShuffle",req:{skill:"m-squat",ex:{squatHold:5,kneewall:6}},desc:"Deep-squat travel with hand support."},
+ {id:"m-couch",branch:"mobility",name:"Couch Stretch",drill:"couchStretch",req:{skill:"m-wgs",ex:{hipflexor:10,worldsGreatest:5}},desc:"A deeper hip flexor and quad opener."},
+ {id:"m-cossack",branch:"mobility",name:"Cossack Shift",drill:"cossack",req:{skill:"m-ape",phase:1,ex:{apeShuffle:6}},desc:"Side-to-side strength through range."},
+
+ {id:"a-table",branch:"animal",name:"Tabletop Brace",drill:"beastBrace",req:{},desc:"The base animal position, knees down."},
+ {id:"a-beast",branch:"animal",name:"Beast Hold",drill:"beastHold",req:{skill:"a-table",ex:{beastBrace:5,birddog:6}},desc:"Knees hover an inch."},
+ {id:"a-bear",branch:"animal",name:"Bear Crawl",drill:"bearCrawl",req:{skill:"a-beast",ex:{beastHold:6}},desc:"Small, slow crawling steps."},
+ {id:"a-crab",branch:"animal",name:"Crab Hold",drill:"crabHold",req:{skill:"a-beast",ex:{beastHold:5,wallpush:8}},desc:"Open the chest, lift the hips."},
+ {id:"a-kick",branch:"animal",name:"Kick-Through",drill:"kickThrough",req:{skill:"a-bear",phase:1,ex:{bearCrawl:6}},desc:"The signature flow transition."},
 ];
 
 const THEMES=[
@@ -953,12 +982,14 @@ const fmt=s=>`${Math.floor(s/60)}:${pad(Math.max(0,s)%60)}`;
 const uid=()=>Math.random().toString(36).slice(2,9);
 
 const DEFAULT={v:1,xp:0,coins:0,phase:0,phaseSessions:0,counts:{morning:0,evening:0,recovery:0,extra:0},
- days:{},log:[],feel:[],unlocked:["toprock"],activeSkill:"toprock",theme:"cyan",ownedThemes:["cyan"],badges:[],
+ days:{},log:[],feel:[],unlocked:["toprock","s-hang","m-squat","a-table"],activeSkill:"toprock",activeStrength:"feetHang",activeMorning:"squatHold",exCount:{},theme:"cyan",ownedThemes:["cyan"],badges:[],
  rewards:[{id:"r1",name:"New sneakers",price:500},{id:"r2",name:"Guilt-free cheat meal",price:150},{id:"r3",name:"Movie night",price:120}],
  redeemed:[],custom:[],goal:null,goals:{},sound:true,rest:{morning:15,evening:25},swaps:{},best:0};
 
-function load(){try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);return {...DEFAULT,...s,counts:{...DEFAULT.counts,...(s.counts||{})},rest:{...DEFAULT.rest,...(s.rest||{})}}}}catch(e){}
- const h=window.claude?.hot?.data; if(h&&h.v)return {...DEFAULT,...h}; return {...DEFAULT};}
+function migrate(s){const st={...DEFAULT,...s,counts:{...DEFAULT.counts,...(s.counts||{})},rest:{...DEFAULT.rest,...(s.rest||{})},exCount:s.exCount||{}};
+ const start=SKILLS.filter(k=>!Object.keys(k.req).length).map(k=>k.id);st.unlocked=[...new Set([...(st.unlocked||[]),...start])];return st}
+function load(){try{const raw=localStorage.getItem(KEY);if(raw)return migrate(JSON.parse(raw))}catch(e){}
+ const h=window.claude?.hot?.data; if(h&&h.v)return migrate(h); return migrate({});}
 function save(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
 
 const rankOf=xp=>{let i=0;RANKS.forEach((r,j)=>{if(xp>=r.xp)i=j});return i};
@@ -968,14 +999,27 @@ function streakOf(days){ // a day counts when both routines are done (Daily Flow
  if(!flow(k))k=addDays(k,-1);
  while(flow(k)){n++;k=addDays(k,-1)} return n;}
 
-function skillReady(sk,s){const r=sk.req;
- if(r.morning&&s.counts.morning<r.morning)return false;
- if(r.evening&&s.counts.evening<r.evening)return false;
- if(r.skill&&!s.unlocked.includes(r.skill))return false;
- if(r.phase&&s.phase<r.phase)return false; return true;}
-
-function reqText(r){const p=[];if(r.morning)p.push(`${r.morning} morning sessions`);if(r.evening)p.push(`${r.evening} evening sessions`);
- if(r.skill)p.push(`unlock ${SKILLS.find(x=>x.id===r.skill).name}`);if(r.phase)p.push(`reach ${PHASES[r.phase].name}`);return p.join(" · ")||"Unlocked at start";}
+function reqParts(sk,s){const r=sk.req,ec=s.exCount||{},out=[];
+ if(r.morning)out.push({label:"Morning sessions",have:s.counts.morning,need:r.morning});
+ if(r.evening)out.push({label:"Evening sessions",have:s.counts.evening,need:r.evening});
+ for(const id in r.ex||{})out.push({label:EX[id].name,have:ec[id]||0,need:r.ex[id],ex:id});
+ if(r.skill)out.push({label:"Unlock "+SKILLS.find(x=>x.id===r.skill).name,have:s.unlocked.includes(r.skill)?1:0,need:1,flag:1});
+ if(r.phase)out.push({label:"Reach "+PHASES[r.phase].name+" phase",have:s.phase>=r.phase?1:0,need:1,flag:1});
+ return out;}
+function skillReady(sk,s){return reqParts(sk,s).every(q=>q.have>=q.need)}
+function skillProgress(sk,s){const q=reqParts(sk,s);if(!q.length)return 1;return q.reduce((a,x)=>a+Math.min(1,x.have/x.need),0)/q.length}
+function reqText(sk,s){return reqParts(sk,s).map(q=>q.flag?q.label:`${q.label} ${Math.min(q.have,q.need)}/${q.need}`).join(" · ")||"Unlocked at start"}
+// the locked node you're closest to (prerequisite node already unlocked)
+function nextUnlock(s,branch){let best=null;for(const sk of SKILLS){if(branch&&sk.branch!==branch)continue;if(s.unlocked.includes(sk.id))continue;
+  if(sk.req.skill&&!s.unlocked.includes(sk.req.skill))continue;const pr=skillProgress(sk,s);if(!best||pr>best.pr)best={sk,pr}}return best}
+function practiseIds(sk,s){const need=reqParts(sk,s).filter(q=>q.ex&&q.have<q.need).map(q=>q.ex);
+ const base=need.length?need:[sk.drill];const warm=base.some(id=>["wristprep","frogLean","turtleLean","babyLean","chairLean","pSupport","pTuckPrep","beastBrace","beastHold","bearCrawl","crabHold"].includes(id))&&!base.includes("wristprep")?["wristprep"]:["catcow"];
+ return [...warm,...base,...(s.unlocked.includes(sk.id)&&!base.includes(sk.drill)?[sk.drill]:[]),"childpose"];}
+function unlockAll(ns){const un=[];let again=true;while(again){again=false;for(const sk of SKILLS){if(!ns.unlocked.includes(sk.id)&&skillReady(sk,ns)){ns.unlocked=[...ns.unlocked,sk.id];
+  ns[BRANCHES.find(b=>b.id===sk.branch).slotKey]=sk.drill;un.push(sk.name);again=true}}}return un}
+// fill the skill slots in a routine
+function fillSlots(ids,st){const map={SKILL:EX[st.activeSkill]?st.activeSkill:"toprock",STRENGTH:EX[st.activeStrength]?st.activeStrength:"feetHang",MOBSKILL:EX[st.activeMorning]?st.activeMorning:"squatHold"};
+ return ids.map(id=>map[id]||id).filter((id,i,a)=>a.indexOf(id)===i);}
 
 function doseText(ex,phase){const d=ex.dose[Math.min(phase,ex.dose.length-1)];
  const base=d.t?`${d.t}s`:`${d.r} reps`; return `${d.s>1?d.s+" × ":""}${base}${ex.side?" each side":""}`;}
@@ -1047,7 +1091,7 @@ function CheckIn({slot,title,onStart,onClose}){const [back,setBack]=useState(2),
 function Player({session,st,onFinish,onQuit}){
  const {slot,variant}=session;
  const ids=useMemo(()=>{const base=variant==="recovery"?RECOVERY:(session.ids||(slot==="morning"?MORNING:EVENING));
-  return base.map(id=>id==="SKILL"?(EX[st.activeSkill]?st.activeSkill:"toprock"):id).filter((id,i,a)=>!(id==="toprock"&&a.indexOf("toprock")!==i));},[]);
+  return fillSlots(base,st);},[]);
  const [swap,setSwap]=useState({}); // index -> true
  const cur=ids.map((id,i)=>swap[i]&&EX[id].alt?EX[id].alt:id);
  const steps=useMemo(()=>buildSteps(cur,st.phase),[JSON.stringify(cur)]);
@@ -1068,7 +1112,7 @@ function Player({session,st,onFinish,onQuit}){
   const r=sameEx?Math.min(10,restLen):restLen;setI(i+1);setMode("rest");setLeft(r);setRestFull(r);setRun(true);}
  function startWork(){if(sound)beep(880,.1);if(step.t){setMode("work");setLeft(step.t);setRun(true)}else{setMode("work")}}
  function skipEx(){let j=i;while(j<steps.length&&steps[j].exIndex===step.exIndex)j++;if(j>=steps.length){finish(done);return;}setRun(false);setI(j);setMode("ready");}
- function finish(d){onFinish({completed:Object.keys(d).length,total:ids.length,swaps:Object.values(swap).filter(Boolean).length});}
+ function finish(d){onFinish({doneIds:Object.keys(d).flatMap(k=>cur[k]===ids[k]?[cur[k]]:[cur[k],ids[k]]),completed:Object.keys(d).length,total:ids.length,swaps:Object.values(swap).filter(Boolean).length});}
  function toggleSwap(){const ix=step.exIndex;const ns={...swap,[ix]:!swap[ix]};
   const nc=ids.map((id,k)=>ns[k]&&EX[id].alt?EX[id].alt:id);const nsteps=buildSteps(nc,st.phase);
   setSwap(ns);setRun(false);setMode("ready");setI(Math.max(0,nsteps.findIndex(s=>s.exIndex===ix)));}
@@ -1100,6 +1144,7 @@ function Player({session,st,onFinish,onQuit}){
      {swapped&&<span className="text-xs px-2 py-1 rounded-full bg-[color-mix(in_srgb,var(--a)_20%,transparent)] ta">Gentler version</span>}
     </div>
     <h2 className="fd text-2xl sm:text-3xl leading-tight">{ex.name}</h2>
+    {(()=>{const base=ids[step.exIndex];const t=SKILLS.filter(k=>!st.unlocked.includes(k.id)&&k.req.ex&&(k.req.ex[step.id]||k.req.ex[base]));return t.length?<div className="text-xs tc mt-1 flex items-center gap-1"><Unlock size={12}/>Counts toward {t.map(k=>k.name).join(", ")}</div>:null})()}
     <div className="text-white/70 mt-1">Set {step.set} of {step.sets}{step.side?` · ${step.side} side`:""}</div>
 
     <div className="mt-4 rounded-2xl bg-[#101216] border border-white/5 overflow-hidden"><Demo id={step.id} className="w-full h-auto block"/></div>
@@ -1178,9 +1223,9 @@ function resolveFocus(st){const f=st.focus;if(!f)return null;
 
 function Hero({st,set,launch,goRoutine,goTo}){
  const today=st.days[dayKey()]||{};const def=new Date().getHours()<15?"morning":"evening";const sel=st.homeSel||def;const foc=resolveFocus(st);
- const evIds=EVENING.map(x=>x==="SKILL"?st.activeSkill:x).filter((id,i,a)=>!(id==="toprock"&&a.indexOf("toprock")!==i));
- const data={morning:{kicker:"Wake up",name:"Wake & Mobilize",sub:"Intention breath, hips, hip flexors, knees-over-toes prep, gentle core and shoulder wake-up.",ids:MORNING,done:today.morning,go:()=>launch("morning"),rest:st.rest.morning},
-  evening:{kicker:"Wind down",name:"Build & Decompress",sub:"McGill core, rotator cuff, split squats, your breaking drill, stretches and a body scan before sleep.",ids:evIds,done:today.evening,go:()=>launch("evening"),rest:st.rest.evening},
+ const evIds=fillSlots(EVENING,st),mIds=fillSlots(MORNING,st);
+ const data={morning:{kicker:"Wake up",name:"Wake & Mobilize",sub:`Intention breath, hips, knees-over-toes prep, your skill drill (${EX[st.activeMorning]?.name||"Deep squat"}) and a gentle core and shoulder wake-up.`,ids:mIds,done:today.morning,go:()=>launch("morning"),rest:st.rest.morning},
+  evening:{kicker:"Wind down",name:"Build & Decompress",sub:`McGill core, rotator cuff, split squats, ${EX[st.activeStrength]?.name||"bar work"}, ${EX[st.activeSkill]?.name||"toprock"}, then stretches and a body scan before sleep.`,ids:evIds,done:today.evening,go:()=>launch("evening"),rest:st.rest.evening},
   focus:foc&&{kicker:foc.kicker,name:foc.name,sub:foc.sub,ids:foc.ids,go:()=>goRoutine(foc),rest:20}}[sel];
  const [k,setK]=useState(0);useEffect(()=>{setK(0);if(!data)return;const h=setInterval(()=>setK(x=>(x+1)%Math.min(data.ids.length,6)),4500);return()=>clearInterval(h)},[sel,data?.name]);
  const opts=[["morning","Morning",Sunrise],["evening","Evening",Moon],["focus",foc?"Focus":"My focus",Trophy]];
@@ -1217,10 +1262,11 @@ function Dashboard({st,set,launch,goTo,goRoutine}){
  const today=st.days[dayKey()]||{};const streak=streakOf(st.days);
  const ph=PHASES[st.phase];const recentFeel=st.feel.slice(-3);const recentCI=st.log.slice(-3).map(l=>Math.max(l.ci?.back||0,l.ci?.shoulder||0));
  const ready=ph.need&&st.phaseSessions>=ph.need&&!recentFeel.includes("hard")&&recentCI.every(v=>v<=3);
- const mMin=estMinutes(MORNING,st.phase,st.rest.morning);const eMin=estMinutes(EVENING.map(x=>x==="SKILL"?st.activeSkill:x),st.phase,st.rest.evening);
+ 
  const badge=st.badges.map(b=>BADGES.find(x=>x.id===b)).filter(Boolean);
 return <div className="space-y-4">
   <Hero st={st} set={set} launch={launch} goRoutine={goRoutine} goTo={goTo}/>
+  <NextUnlockCard st={st} go={goRoutine} compact/>
   <section className="card p-4 relative overflow-hidden">
    <div className="flex items-center justify-between gap-3"><div><div className="flex items-center gap-2 text-xs text-white/55"><Trophy size={14} className="ta"/>Rank {r+1} of {RANKS.length}</div><div className="fd text-xl leading-tight mt-0.5">{RANKS[r].n}</div></div>
     <div className="text-right text-sm"><div className="ta font-bold">{st.xp} XP</div><div className="text-xs text-white/50">{nextR?`${nextR.xp-st.xp} to ${nextR.n}`:"Max rank"}</div></div></div>
@@ -1250,22 +1296,39 @@ return <div className="space-y-4">
  </div>}
 
 /* ---------- Skill tree ---------- */
-function SkillTree({st,set}){return <div className="space-y-3">
- <div><h1 className="fd text-3xl leading-[1.05]">Skill tree</h1><p className="text-white/60 mt-1">Milestones unlock new breaking drills. Pick which drill fills the skill slot in your evening routine.</p></div>
+function Bar({v,cls="bga"}){return <div className="h-1.5 rounded-full bg-white/10 overflow-hidden"><div className={"h-full rounded-full "+cls} style={{width:Math.round(Math.min(1,v)*100)+"%"}}/></div>}
+function NextUnlockCard({st,go,branch,compact}){const n=nextUnlock(st,branch);if(!n)return null;const {sk,pr}=n;const br=BRANCHES.find(b=>b.id===sk.branch);const I=ICONS[br.icon];
+ return <div className="card p-4">
+  <div className="flex items-center gap-2 text-xs text-white/55"><I size={14} className="tc"/>{br.name} · next unlock</div>
+  <div className="flex items-center justify-between gap-3 mt-1"><div className="font-bold text-lg leading-tight">{sk.name}</div><div className="fd text-lg tc">{Math.round(pr*100)}%</div></div>
+  <div className="mt-2"><Bar v={pr} cls="bgc"/></div>
+  {!compact&&<div className="text-xs text-white/55 mt-2">{reqText(sk,st)}</div>}
+  <button className="btn btn-g mt-3 w-full" onClick={()=>go({name:`Practise: ${sk.name}`,ids:practiseIds(sk,st)})}><Play size={16}/>Practise toward it (~{estMinutes(practiseIds(sk,st),st.phase,20)} min)</button>
+ </div>}
+function SkillTree({st,set,go}){const [b,setB]=useState("breaking");const br=BRANCHES.find(x=>x.id===b);const nodes=SKILLS.filter(k=>k.branch===b);
+ const slotDrill=st[br.slotKey];
+ return <div className="space-y-4">
+ <div><h1 className="fd text-3xl leading-[1.05]">Skill tree</h1><p className="text-white/60 mt-1">Every exercise you finish, in any routine, counts toward these unlocks. Each branch feeds a skill slot in your daily routines, so what you unlock is what you train.</p></div>
+ <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4" role="tablist" aria-label="Skill branches">{BRANCHES.map(x=>{const I=ICONS[x.icon];const all=SKILLS.filter(k=>k.branch===x.id);const u=all.filter(k=>st.unlocked.includes(k.id)).length;
+  return <button key={x.id} role="tab" aria-selected={b===x.id} onClick={()=>setB(x.id)} className={"btn !min-h-[40px] !px-3 text-sm whitespace-nowrap shrink-0 "+(b===x.id?"btn-a":"btn-g")}><I size={15}/>{x.name}<span className="opacity-60">{u}/{all.length}</span></button>})}</div>
+ <div className="card p-4"><div className="text-xs text-white/55">{br.slotName}</div><div className="font-bold text-lg">{EX[slotDrill]?.name}</div><div className="text-sm text-white/55">{br.desc}</div></div>
+ <NextUnlockCard st={st} go={go} branch={b}/>
  <div className="relative pl-6">
   <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-white/10" aria-hidden="true"/>
-  {SKILLS.map(sk=>{const un=st.unlocked.includes(sk.id);const ex=EX[sk.drill];const active=st.activeSkill===sk.drill;
+  {nodes.map(sk=>{const un=st.unlocked.includes(sk.id);const ex=EX[sk.drill];const active=slotDrill===sk.drill;const parts=reqParts(sk,st);const avail=!sk.req.skill||st.unlocked.includes(sk.req.skill);const done=(st.exCount||{})[sk.drill]||0;
    return <div key={sk.id} className="relative mb-3">
     <div className={"absolute -left-6 top-5 w-6 h-6 rounded-full grid place-items-center border-2 "+(un?"bga bda text-black":"bg-[var(--bg)] border-white/20 text-white/40")}>{un?<Check size={14}/>:<Lock size={12}/>}</div>
-    <div className={"card p-4 "+(active?"glow":"")+(un?"":" opacity-70")}>
-     <div className="flex items-start justify-between gap-2"><div><div className="fd text-lg">{sk.name}</div><div className="text-sm text-white/60">{sk.desc}</div></div>
-      {un?(active?<span className="text-xs px-2 py-1 rounded-full bga text-black font-bold whitespace-nowrap">Active</span>
-        :<button className="btn btn-g !min-h-[40px] text-sm whitespace-nowrap" onClick={()=>set(s=>({...s,activeSkill:sk.drill}))}>Use tonight</button>)
-       :<span className="text-xs text-white/50 flex items-center gap-1 whitespace-nowrap"><Lock size={12}/>Locked</span>}</div>
-     <div className="text-xs mt-2 text-white/50">{un?`Drill: ${ex.name} · ${doseText(ex,st.phase)}`:`Unlock: ${reqText(sk.req)}`}</div>
+    <div className={"card p-4 "+(active?"glow":"")+(un||avail?"":" opacity-60")}>
+     <div className="flex items-start justify-between gap-2"><div><div className="fd text-lg leading-tight">{sk.name}</div><div className="text-sm text-white/60">{sk.desc}</div></div>
+      {un?(active?<span className="text-xs px-2 py-1 rounded-full bga text-black font-bold whitespace-nowrap">In routine</span>
+        :<button className="btn btn-g !min-h-[40px] text-sm whitespace-nowrap" onClick={()=>set(s=>({...s,[br.slotKey]:sk.drill}))}>Use in routine</button>)
+       :<span className="text-xs text-white/50 flex items-center gap-1 whitespace-nowrap"><Lock size={12}/>{Math.round(skillProgress(sk,st)*100)}%</span>}</div>
+     {un?<div className="text-xs mt-2 text-white/50">Drill: {ex.name} · {doseText(ex,st.phase)} · practised {done}×</div>
+      :<div className="mt-3 space-y-2">{parts.map((q,j)=><div key={j}><div className="flex justify-between text-xs"><span className={q.have>=q.need?"tb":"text-white/65"}>{q.have>=q.need&&<Check size={12} className="inline mr-1"/>}{q.label}</span>{!q.flag&&<span className="text-white/50">{Math.min(q.have,q.need)}/{q.need}</span>}</div>{!q.flag&&<div className="mt-1"><Bar v={q.have/q.need} cls={q.have>=q.need?"bgb":"bgc"}/></div>}</div>)}</div>}
+     {(un||avail)&&<button className="text-sm ta mt-2 min-h-[44px] flex items-center gap-1" onClick={()=>go({name:`Practise: ${sk.name}`,ids:practiseIds(sk,st)})}><Play size={14}/>{un?"Practise this drill":"Practise toward this"}</button>}
     </div></div>})}
  </div>
- <p className="text-xs text-white/45">Progress: {st.counts.morning} morning, {st.counts.evening} evening and {st.counts.recovery} recovery sessions. Freeze preps always keep your feet or knees on the floor; full freezes come once these feel easy.</p>
+ <p className="text-xs text-white/45">Gentler swaps count toward the exercise they replace, so a flare-up day never costs you progress. Freeze and bar preps keep your feet or knees supported until the later nodes.</p>
 </div>}
 
 /* ---------- Shop ---------- */
@@ -1381,6 +1444,8 @@ function Routines({st,set,toast,go}){const [edit,setEdit]=useState(null);const [
  return <div className="space-y-5">
   <div><h1 className="fd text-3xl leading-[1.05]">Routines</h1><p className="text-white/60 mt-1">Goal paths and bonus sessions for any time of day. They earn XP and coins. Your morning and evening routines still drive your streak and phase.</p></div>
   <GoalPanel st={st} set={set} go={go}/>
+  <section><h2 className="font-bold mb-1">Recommended for your next unlocks</h2><p className="text-sm text-white/55 mb-2">Short sessions built from the exercises each skill branch still needs.</p>
+   <div className="grid sm:grid-cols-2 gap-2">{BRANCHES.map(x=><NextUnlockCard key={x.id} st={st} go={go} branch={x.id} compact/>)}</div></section>
   <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4" role="tablist" aria-label="Routine categories">
    {[{id:"all",name:"All",icon:"Star"},...CATS].map(c=>{const I=ICONS[c.icon];const n=PREBUILT.filter(r=>c.id==="all"||r.cat===c.id).length+allCustom.filter(r=>c.id==="all"||r.cat===c.id).length;
     return <button key={c.id} role="tab" aria-selected={f===c.id} onClick={()=>setF(c.id)} className={"btn !min-h-[40px] !px-3 text-sm whitespace-nowrap shrink-0 "+(f===c.id?"btn-a":"btn-g")}><I size={15}/>{c.name}<span className="opacity-60">{n}</span></button>})}
@@ -1403,7 +1468,7 @@ function Routines({st,set,toast,go}){const [edit,setEdit]=useState(null);const [
 
 /* ---------- Library ---------- */
 function Library({st}){const [open,setOpen]=useState(null);
- const groups=[["Morning · Wake & Mobilize",MORNING],["Evening · Build & Decompress",EVENING.filter(x=>x!=="SKILL")],["Breaking skill drills",SKILLS.map(s=>s.drill).filter(d=>d!=="toprock")],["Recovery session",RECOVERY],
+ const groups=[["Morning · Wake & Mobilize",MORNING.filter(x=>EX[x])],["Evening · Build & Decompress",EVENING.filter(x=>EX[x])],["Skill tree drills",SKILLS.map(s=>s.drill).filter((d,i,a)=>a.indexOf(d)===i)],["Recovery session",RECOVERY],
   ...[["Animal movement","Animal"],["Meditation","Mind"],["Stretching","Stretch"],["Pull-up bar","Bar"],["Parallettes","Bars"],["Bodyweight (no equipment)","BW"],["Goal path drills","Goal"]].map(([n,t])=>[n,Object.keys(EX).filter(id=>EX[id].tag===t)])];
  return <div className="space-y-5">
   <div><h1 className="fd text-3xl leading-[1.05]">Exercise library</h1><p className="text-white/60 mt-1">Every exercise with its dose for your current phase, form cues and gentler swap.</p></div>
@@ -1457,7 +1522,7 @@ function App(){
  function launchRoutine(r){setCheck({slot:"extra",title:r.name,ids:r.ids,goalId:r.goalId})}
  function start(choice,ci){const {slot,title,ids,goalId}=check;setCheck(null);
   if(choice==="recovery")setSession({slot:slot==="extra"?"extra":slot,variant:"recovery",ci});else setSession({slot,variant:"full",ci,title,ids,goalId});}
- function finish({completed,total,swaps}){const {slot,variant,ci}=session;const k=dayKey();
+ function finish({completed,total,swaps,doneIds=[]}){const {slot,variant,ci}=session;const k=dayKey();
   const extra=slot==="extra";const prevDay=st.days[k]||{};const already=extra||prevDay[slot];const other=slot==="morning"?"evening":"morning";
   const flow=!already&&!!prevDay[other];
   let xp=completed*10+(completed===total?50:20);let coins=Math.round(xp/5);if(flow){xp*=2;coins*=2}
@@ -1467,9 +1532,8 @@ function App(){
    phaseSessions:variant==="recovery"||extra?st.phaseSessions:st.phaseSessions+1,
    log:[...st.log.slice(-60),{date:k,slot,variant,xp,coins,ci,swaps}]};
   if(session.goalId&&variant!=="recovery"){const g=(st.goals||{})[session.goalId]||{stage:0,sessions:0};ns.goals={...(st.goals||{}),[session.goalId]:{...g,sessions:g.sessions+1}}}
-  const unlocks=[];SKILLS.forEach(sk=>{if(!ns.unlocked.includes(sk.id)&&skillReady(sk,ns)){ns.unlocked=[...ns.unlocked,sk.id];ns.activeSkill=sk.drill;unlocks.push(sk.name)}});
-  // second pass for chained unlocks
-  SKILLS.forEach(sk=>{if(!ns.unlocked.includes(sk.id)&&skillReady(sk,ns)){ns.unlocked=[...ns.unlocked,sk.id];ns.activeSkill=sk.drill;unlocks.push(sk.name)}});
+  const ec={...(st.exCount||{})};[...new Set(doneIds)].forEach(id=>{ec[id]=(ec[id]||0)+1});ns.exCount=ec;
+  const unlocks=unlockAll(ns);
   const nr=rankOf(ns.xp);setSt(ns);setSession(null);setConfetti(c=>c+1);beep(784,.12);setTimeout(()=>beep(1046,.25),140);
   setResult({xp,coins,flow,rankUp:nr>oldRank?RANKS[nr].n:null,unlocks,slot:extra?"recovery":variant==="recovery"?"recovery":slot,other,extra});}
  function feel(f){set(s=>({...s,feel:[...s.feel.slice(-9),f]}));setResult(null);
@@ -1485,7 +1549,7 @@ function App(){
   <main className="max-w-3xl mx-auto px-4">
    {tab==="home"&&<Dashboard st={st} set={set} launch={launch} goTo={setTab} goRoutine={launchRoutine}/>}
    {tab==="routines"&&<Routines st={st} set={set} toast={toast} go={launchRoutine}/>}
-   {tab==="skills"&&<SkillTree st={st} set={set}/>}
+   {tab==="skills"&&<SkillTree st={st} set={set} go={launchRoutine}/>}
    {tab==="shop"&&<Shop st={st} set={set} toast={toast}/>}
    {tab==="library"&&<Library st={st}/>}
    {tab==="settings"&&<SettingsView st={st} set={set} toast={toast}/>}
