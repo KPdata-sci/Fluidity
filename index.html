@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fluidity</title>
+<meta name="claude:search" content="Fluidity is a gamified calisthenics and breakdance training app with a short morning mobility routine and an evening strength routine, built for complete beginners. You pick a routine, an end-goal path such as windmills or a first pull-up, or build your own, with categories for strength, flexibility, animal movement, meditation and parallette or pull-up bar work, check in on back and shoulder comfort, follow a guided workout player with timers, form cues and gentler swaps, and earn XP, ranks, streaks and coins to unlock breaking moves and spend in a reward shop. Each exercise has an animated stick-figure demo. The home screen has quick tabs for morning, evening and your current focus. Dark street-style look with neon accents, like a habit tracker crossed with a fitness game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+tailwind.config={theme:{extend:{fontFamily:{display:['Unbounded','system-ui','sans-serif'],body:['Manrope','system-ui','sans-serif']}}}};
+</script>
+<style>
+:root{color-scheme:dark;--a:#22e3f0;--b:#b6ff3b;--c:#ffb020;--bg:#0c0d10;--card:#16181d;--line:#262a31}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:#eef1f4;font-family:Manrope,system-ui,sans-serif;overflow-x:clip}
+.fd{font-family:Unbounded,system-ui,sans-serif;letter-spacing:-.01em}
+.ta{color:var(--a)}.tb{color:var(--b)}.tc{color:var(--c)}
+.bga{background:var(--a)}.bgb{background:var(--b)}.bgc{background:var(--c)}
+.bda{border-color:var(--a)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px}
+.btn{min-height:44px;border-radius:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 18px;transition:transform .12s,filter .12s,background .2s}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.btn-a{background:var(--a);color:#061014}.btn-b{background:var(--b);color:#0b1200}.btn-c{background:var(--c);color:#1a1000}
+.btn-g{background:#21252c;color:#eef1f4;border:1px solid #2e333b}
+input,select{font-size:16px}
+input[type=range]{accent-color:var(--a);width:100%;height:32px}
+.glow{box-shadow:0 0 0 1px color-mix(in srgb,var(--a) 40%,transparent),0 10px 40px -10px color-mix(in srgb,var(--a) 45%,transparent)}
+.grid-bg{background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:28px 28px}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+.pop{animation:pop .45s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes rise{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.rise{animation:rise .35s ease both}
+@keyframes pulse2{0%,100%{opacity:1}50%{opacity:.55}}
+.pulse2{animation:pulse2 1s ease infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#boot{display:flex;min-height:100vh;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#9aa3ad}
+</style>
+</head>
+<body>
+<div id="root"><div id="boot"><div class="fd" style="font-size:34px;color:#22e3f0">Fluidity</div><div id="bootmsg">Loading your training app…</div></div></div>
+
+<script>
+/* Fluidity exercise figures: a stick figure drawn from joint angles (degrees, SVG frame: 0 = right, 90 = down).
+   Pose fields: t torso (pelvis to neck), h head, c spine curve, a1/a2 near/far arm [upper, fore], l1/l2 near/far leg [thigh, shin],
+   f1/f2 foot angle, r whole-body rotation, anchor "floor" | "hands". */
+(function(){
+const B={torso:24,neck:7,head:5.2,up:13,fore:12,thigh:16,shin:16,foot:5};
+const D=Math.PI/180,FLOOR=72;
+const STAND={t:-90,a1:[95,92],a2:[85,88],l1:[92,90],l2:[88,90]};
+const QUAD={t:0,h:12,a1:[90,90],a2:[88,88],l1:[90,180],l2:[92,180]};
+const BEAST={t:0,h:12,a1:[90,90],a2:[88,88],l1:[103,168],l2:[105,168]};
+const SUP={t:0,h:0,a1:[178,178],a2:[176,176],l1:[-125,98],l2:[-130,98]};
+const PRONE={t:0,h:8,a1:[150,20],a2:[152,22],l1:[180,180],l2:[180,180],f1:90,f2:90};
+const SEAT={t:-90,h:-90,a1:[75,15],a2:[70,10],l1:[15,172],l2:[22,168]};
+const CHAIR={t:-90,a1:[70,30],a2:[65,25],l1:[0,90],l2:[3,90]};
+const SQUAT={t:-55,h:-30,a1:[80,82],a2:[78,80],l1:[-8,108],l2:[-5,108]};
+const FROG={t:-15,h:5,a1:[90,88],a2:[88,86],l1:[12,105],l2:[15,105]};
+const KNEEPL={t:-12,h:-8,a1:[90,90],a2:[88,88],l1:[168,195],l2:[170,195]};
+const INCL={t:-25,h:-20,a1:[85,85],a2:[83,83],l1:[155,155],l2:[157,157]};
+const HANG={t:-90,a1:[-88,-88],a2:[-92,-92],l1:[45,115],l2:[50,112],anchor:"hands"};
+const SIDE={t:0,h:-5,a1:[180,90],a2:[150,175],l1:[170,150],l2:[172,152]};
+const CRAB={t:-125,h:-95,a1:[110,98],a2:[112,100],l1:[-20,95],l2:[-17,95]};
+const LUNGE={t:-90,a1:[95,92],a2:[85,88],l1:[5,92],l2:[115,180]};
+const SEATL={t:-80,h:-80,a1:[110,100],a2:[112,102],l1:[0,0],l2:[2,2],f1:-80,f2:-80};
+const m=(a,b)=>Object.assign({},a,b);
+const C={
+ stand:{k:[STAND,m(STAND,{t:-88})]},
+ catcow:{k:[m(QUAD,{c:4,h:30}),m(QUAD,{c:-3,h:-20})]},
+ seatedCatcow:{k:[m(CHAIR,{c:4,h:-60,t:-80}),m(CHAIR,{c:-3,h:-105,t:-95})],props:{chair:1}},
+ hip9090:{k:[m(SEAT,{t:-70,h:-75,a1:[125,120],a2:[128,122],l1:[-15,95],l2:[20,170]}),m(SEAT,{t:-70,h:-75,a1:[125,120],a2:[128,122],l1:[20,170],l2:[-15,95]})]},
+ wipers:{k:[SUP,m(SUP,{l1:[-155,95],l2:[-158,95]})]},
+ hipflexor:{k:[m(LUNGE,{a2:[30,0]}),m(LUNGE,{a2:[25,0],l1:[-2,102],l2:[125,180]})],props:{chair:"front"}},
+ standFlexor:{k:[m(STAND,{a2:[10,5],l1:[70,100],l2:[110,95]}),m(STAND,{a2:[10,5],l1:[65,110],l2:[118,95]})]},
+ tibraise:{k:[m(STAND,{t:-100,h:-100,l1:[78,82],l2:[76,80],f1:0,f2:0}),m(STAND,{t:-100,h:-100,l1:[78,82],l2:[76,80],f1:-40,f2:-40})],props:{wallL:1}},
+ seatedTib:{k:[m(CHAIR,{f1:0,f2:0}),m(CHAIR,{f1:-35,f2:-35})],props:{chair:1}},
+ backwalk:{k:[m(STAND,{l1:[70,95],l2:[112,100],a1:[115,100],a2:[70,80]}),m(STAND,{l1:[112,100],l2:[70,95],a1:[70,80],a2:[115,100]})]},
+ kneewall:{k:[m(STAND,{t:-88,a1:[-5,-5],a2:[-8,-8],l1:[72,95],l2:[115,100]}),m(STAND,{t:-86,a1:[-15,-5],a2:[-18,-8],l1:[48,118],l2:[118,100]})],props:{wall:1}},
+ anklePump:{k:[m(CHAIR,{l1:[0,5],l2:[3,8],f1:-80,f2:-80}),m(CHAIR,{l1:[0,5],l2:[3,8],f1:-20,f2:-20})],props:{chair:1}},
+ wallslide:{k:[m(STAND,{a1:[-15,-85],a2:[-18,-88]}),m(STAND,{a1:[-55,-85],a2:[-58,-88]})],props:{wall:1}},
+ scapSqueeze:{k:[m(CHAIR,{a1:[95,92],a2:[92,90]}),m(CHAIR,{a1:[108,100],a2:[105,98],h:-95})],props:{chair:1}},
+ birddog:{k:[QUAD,m(QUAD,{a1:[0,0],l2:[178,178],f2:90})]},
+ birdHalf:{k:[QUAD,m(QUAD,{l2:[178,178],f2:90})]},
+ wristprep:{k:[m(QUAD,{a1:[72,72],a2:[70,70]}),m(QUAD,{a1:[108,108],a2:[106,106]})]},
+ wristStand:{k:[m(STAND,{a1:[0,-30],a2:[-3,-33]}),m(STAND,{a1:[0,30],a2:[-3,27]})]},
+ curlup:{k:[m(SUP,{l2:[178,178],f2:-90,a1:[170,0]}),m(SUP,{t:-6,h:-22,l2:[178,178],f2:-90,a1:[170,0]})]},
+ braceBreath:{k:[m(SUP,{c:0}),m(SUP,{c:-1.5})]},
+ sideplank:{k:[m(SIDE,{a1:[90,0],l1:[180,185],l2:[180,185]}),m(SIDE,{t:-20,a1:[90,0],a2:[-60,-60],l1:[165,200],l2:[166,200]})]},
+ wallSide:{k:[m(STAND,{t:-70,a1:[0,-80],l1:[110,100],l2:[108,100]}),m(STAND,{t:-66,a1:[-5,-80],l1:[112,100],l2:[110,100]})],props:{wall:1}},
+ deadbug:{k:[m(SUP,{l1:[-90,180],l2:[-95,180],a1:[-90,-90],a2:[-92,-92]}),m(SUP,{l1:[-150,105],l2:[-95,180],a1:[-90,-90],a2:[-25,-15]})]},
+ heelSlide:{k:[SUP,m(SUP,{l1:[-178,178],f1:-90})]},
+ sideER:{k:[SIDE,m(SIDE,{a1:[180,-90]})]},
+ isoER:{k:[m(STAND,{a1:[90,0]}),m(STAND,{a1:[92,-8]})],props:{wall:1}},
+ splitsquat:{k:[m(STAND,{a1:[30,20],a2:[28,18],l1:[45,100],l2:[122,100]}),m(STAND,{a1:[40,30],a2:[38,28],l1:[12,118],l2:[145,170]})],props:{chair:"front"}},
+ sitStand:{k:[m(CHAIR,{t:-65,a1:[50,30],a2:[45,25]}),STAND],props:{chairBack:1}},
+ wallpush:{k:[m(STAND,{t:-65,a1:[-25,-25],a2:[-22,-22],l1:[100,100],l2:[98,98]}),m(STAND,{t:-62,a1:[40,-60],a2:[38,-62],l1:[100,100],l2:[98,98]})],props:{wall:1}},
+ wallScap:{k:[m(STAND,{t:-65,a1:[-25,-25],a2:[-22,-22],l1:[100,100],l2:[98,98]}),m(STAND,{t:-63,a1:[-20,-20],a2:[-18,-18],l1:[101,100],l2:[99,98],c:1.5})],props:{wall:1}},
+ toprock:{k:[m(STAND,{l1:[65,100],l2:[100,85],a1:[55,10],a2:[125,170]}),m(STAND,{l1:[95,85],l2:[68,102],a1:[125,170],a2:[55,10]})],sp:.55},
+ stepTouch:{k:[m(STAND,{l1:[80,90],l2:[100,90],a1:[80,60],a2:[110,120]}),m(STAND,{l1:[100,90],l2:[80,90],a1:[110,120],a2:[80,60]})],sp:.6},
+ childpose:{k:[{t:28,h:40,a1:[8,5],a2:[6,3],l1:[38,180],l2:[40,180]},{t:24,h:36,a1:[6,3],a2:[4,1],l1:[38,180],l2:[40,180]}],sp:2.5},
+ croc:{k:[PRONE,m(PRONE,{c:1.5})],sp:2.5},
+ breath9090:{k:[m(SUP,{l1:[-90,180],l2:[-92,180],f1:-90,f2:-90}),m(SUP,{l1:[-90,180],l2:[-92,180],f1:-90,f2:-90,c:-1.2})],props:{chairLegs:1},sp:2.5},
+ meditate:{k:[SEAT,m(SEAT,{t:-91,c:-1})],props:{breath:1},sp:3},
+ lieBreath:{k:[m(SUP,{l1:[180,180],l2:[178,178],f1:-90,f2:-90}),m(SUP,{l1:[180,180],l2:[178,178],f1:-90,f2:-90,c:-1.2})],props:{breath:1},sp:3},
+ hamstring:{k:[m(SUP,{l2:[-100,-100],a1:[-70,-95],a2:[-72,-97]}),m(SUP,{l2:[-85,-85],a1:[-62,-90],a2:[-64,-92]})],sp:2},
+ hamSeated:{k:[m(CHAIR,{l1:[0,10],f1:-70}),m(CHAIR,{t:-62,h:-55,l1:[0,10],f1:-70,a1:[40,40],a2:[38,38]})],props:{chair:1},sp:2},
+ figure4:{k:[m(SUP,{l1:[-110,100],l2:[-100,-5],a1:[-100,-150]}),m(SUP,{l1:[-80,150],l2:[-80,0],a1:[-90,-160]})],sp:2},
+ figure4Chair:{k:[m(CHAIR,{l2:[-20,40]}),m(CHAIR,{t:-70,h:-60,l2:[-20,40]})],props:{chair:1},sp:2},
+ quadSide:{k:[m(SIDE,{a1:[170,175],l1:[180,180],l2:[178,10]}),m(SIDE,{a1:[172,178],l1:[180,180],l2:[170,-5]})],sp:2},
+ couchStretch:{k:[m(LUNGE,{l2:[110,-85],a1:[60,90],a2:[58,88]}),m(LUNGE,{t:-95,l2:[115,-85],a1:[60,90],a2:[58,88]})],props:{sofa:1},sp:2},
+ adductor:{k:[QUAD,{t:15,h:25,a1:[60,60],a2:[58,58],l1:[60,180],l2:[62,180]}],sp:1.4},
+ butterfly:{k:[SEAT,m(SEAT,{t:-70,h:-55})],props:{wallL:1},sp:2},
+ straddleReach:{k:[SEATL,m(SEATL,{t:-48,h:-35,a1:[30,20],a2:[28,18]})],sp:2},
+ straddleLift:{k:[SEATL,m(SEATL,{l1:[-10,-10],f1:-90})]},
+ threadNeedle:{k:[QUAD,m(QUAD,{t:8,h:50,c:2,a1:[130,175]})],sp:1.4},
+ openBook:{k:[m(SIDE,{a1:[0,0],a2:[2,2]}),m(SIDE,{a1:[-140,-150],h:-40,a2:[2,2]})],sp:1.6},
+ pecDoor:{k:[m(STAND,{a1:[180,-92]}),m(STAND,{t:-80,h:-80,a1:[185,-88]})],props:{wallL:1},sp:2},
+ calfWall:{k:[m(STAND,{t:-62,a1:[-10,-10],a2:[-12,-12],l1:[70,100],l2:[120,118]}),m(STAND,{t:-58,a1:[0,0],a2:[-2,-2],l1:[58,112],l2:[124,118]})],props:{wall:1},sp:2},
+ neckSide:{k:[m(CHAIR,{a1:[95,92],a2:[92,90],h:-90}),m(CHAIR,{a1:[95,92],a2:[92,90],h:-55})],props:{chair:1},sp:2},
+ hollowTuck:{k:[m(SUP,{t:-10,h:-30,l1:[-55,160],l2:[-58,162],a1:[-20,-10],a2:[-22,-12]}),m(SUP,{t:-12,h:-32,l1:[-52,158],l2:[-55,160],a1:[-18,-8],a2:[-20,-10]})],sp:1.5},
+ legCircle:{k:[m(SUP,{l2:[-95,-95]}),m(SUP,{l2:[-125,-125]}),m(SUP,{l2:[-95,-95]}),m(SUP,{l2:[-70,-70]})],sp:.7,loop:1},
+ backRock:{k:[m(SUP,{t:-12,h:-30,l1:[-60,150],l2:[-62,152],a1:[-40,10],a2:[-42,8],r:-14}),m(SUP,{t:-12,h:-30,l1:[-60,150],l2:[-62,152],a1:[-40,10],a2:[-42,8],r:14})]},
+ millDrill:{k:[m(SUP,{t:-10,h:-25,l1:[-40,-60],l2:[-150,-140],a1:[-40,10],r:-18}),m(SUP,{t:-10,h:-25,l1:[-150,-140],l2:[-40,-60],a1:[-40,10],r:18})],sp:.7},
+ frogLean:{k:[FROG,m(FROG,{t:-8,a1:[100,96],a2:[98,94]})],sp:1.4},
+ tripod:{k:[FROG,m(FROG,{t:-6,a1:[100,96],a2:[98,94],l1:[8,150],l2:[10,152]})],sp:1.2},
+ turtleLean:{k:[m(FROG,{t:0,h:15,a1:[100,80],a2:[98,78]}),m(FROG,{t:5,h:18,a1:[110,82],a2:[108,80],l1:[12,140]})],sp:1.4},
+ turtleWalk:{k:[m(FROG,{t:0,h:15,a1:[100,80],a2:[98,78]}),m(FROG,{t:0,h:15,a1:[100,80],a2:[70,40]})],sp:1},
+ babyLean:{k:[m(FROG,{t:10,h:70,a1:[110,85]}),m(FROG,{t:18,h:80,a1:[118,88],l1:[15,130]})],sp:1.4},
+ chairLean:{k:[CRAB,m(CRAB,{t:-150,a2:[-40,-40],l1:[-25,95]})],sp:1.4},
+ airDrill:{k:[m(FROG,{t:20,h:40}),m(FROG,{t:40,h:60,l1:[60,100],l2:[-70,-70]})],sp:.8},
+ kickTap:{k:[m(SQUAT,{t:-80,h:-80,a1:[120,100],a2:[118,98]}),m(SQUAT,{t:-80,h:-80,a1:[120,100],a2:[118,98],l1:[-5,-2],f1:-80})],sp:.6},
+ standKick:{k:[STAND,m(STAND,{l1:[35,35],f1:-50})],sp:.6},
+ squatHold:{k:[m(SQUAT,{t:-72,h:-80,a1:[0,0],a2:[-2,-2]}),m(SQUAT,{t:-74,h:-82,a1:[0,0],a2:[-2,-2]})],props:{wall:1},sp:2},
+ sixWalk:{k:[m(INCL,{t:-30,l1:[110,100],l2:[150,150]}),m(INCL,{t:-30,l1:[150,150],l2:[110,100]})],props:{bench:1},sp:.8},
+ benchCircle:{k:[m(INCL,{l1:[150,150],l2:[160,160]}),m(INCL,{l1:[160,160],l2:[150,150]})],props:{bench:1},sp:.8},
+ flareSwing:{k:[m(INCL,{t:-35,l1:[110,110],l2:[160,160]}),m(INCL,{t:-35,l1:[170,170],l2:[100,100]})],props:{bench:1},sp:.7},
+ inclinePlank:{k:[INCL,m(INCL,{c:-.8})],props:{bench:1},sp:2},
+ inclinePush:{k:[INCL,m(INCL,{t:-18,a1:[125,60],a2:[123,58]})],props:{bench:1}},
+ kneePush:{k:[KNEEPL,m(KNEEPL,{t:-4,a1:[125,65],a2:[123,63]})]},
+ kneePlank:{k:[m(KNEEPL,{t:-8,a1:[90,0],a2:[88,-2]}),m(KNEEPL,{t:-9,a1:[90,0],a2:[88,-2],c:-.6})],sp:2},
+ bridge:{k:[SUP,m(SUP,{t:22,h:20,l1:[-165,100],l2:[-168,100]})],sp:1.4},
+ proneY:{k:[m(PRONE,{a1:[-5,-5],a2:[-3,-3]}),m(PRONE,{a1:[-15,-15],a2:[-13,-13],h:-5})],sp:1.3},
+ beastBrace:{k:[QUAD,m(QUAD,{c:-.6})],sp:2},
+ beastHold:{k:[QUAD,BEAST],sp:1.6},
+ tabletopTaps:{k:[QUAD,m(QUAD,{a1:[120,-60]})],sp:.9},
+ bearCrawl:{k:[m(BEAST,{a1:[70,85],l2:[70,150]}),m(BEAST,{a2:[70,85],l1:[70,150]})],sp:.7},
+ crabHold:{k:[CRAB,m(CRAB,{t:-165,h:-120,l1:[-5,92],l2:[-3,92]})],sp:1.4},
+ apeShuffle:{k:[SQUAT,m(SQUAT,{t:-30,h:-10,a1:[95,95],a2:[93,93],l1:[-20,95],l2:[-18,95]})],sp:.7},
+ frogRock:{k:[m(SQUAT,{t:-60,a1:[90,92],a2:[88,90]}),m(SQUAT,{t:-35,h:-15,a1:[75,80],a2:[73,78]})],sp:1.2},
+ kickThrough:{k:[BEAST,m(QUAD,{t:-50,h:-60,a1:[95,95],a2:[-80,-80],l1:[5,10],l2:[70,170],f1:-30})],sp:1.1},
+ inchworm:{k:[m(STAND,{t:-90}),{t:75,h:90,a1:[90,90],a2:[88,88],l1:[100,95],l2:[98,93]},{t:-5,h:5,a1:[90,90],a2:[88,88],l1:[178,178],l2:[176,176],f1:90,f2:90}],sp:1.2},
+ worldsGreatest:{k:[m(LUNGE,{t:-40,h:-20,a1:[92,92],a2:[90,90],l1:[-5,95],l2:[150,180]}),m(LUNGE,{t:-40,h:-80,a1:[-85,-88],a2:[90,90],l1:[-5,95],l2:[150,180]})],sp:1.4},
+ revLunge:{k:[m(STAND,{a1:[20,10]}),m(STAND,{a1:[25,15],l1:[25,105],l2:[140,175]})],props:{chair:"front"}},
+ wallSit:{k:[m(CHAIR,{a1:[95,92],a2:[92,90]}),m(CHAIR,{a1:[95,92],a2:[92,90],l1:[8,92],l2:[10,92]})],props:{wallL:1},sp:2},
+ calfRaise:{k:[m(STAND,{f1:0,f2:0,a1:[20,10]}),m(STAND,{f1:55,f2:55,a1:[20,10]})],props:{wall:1}},
+ boxSquat:{k:[STAND,m(SQUAT,{t:-60,h:-70,a1:[0,0],a2:[-2,-2],l1:[0,100],l2:[3,100]})],props:{chairBack:1}},
+ stepUp:{k:[m(STAND,{l1:[20,100],a1:[20,10]}),m(STAND,{l1:[88,90],l2:[60,100],a1:[20,10]})]},
+ cossack:{k:[STAND,m(STAND,{t:-75,l1:[20,112],l2:[120,120],a1:[10,10]})],props:{wall:1},sp:1.4},
+ latBench:{k:[{t:0,h:30,a1:[-10,-70],a2:[-12,-72],l1:[90,180],l2:[92,180]},{t:14,h:40,a1:[-18,-75],a2:[-20,-77],l1:[70,180],l2:[72,180]}],props:{bench:1},sp:2},
+ wristStretch:{k:[m(STAND,{a1:[0,0],a2:[10,-20]}),m(STAND,{a1:[0,0],a2:[5,-10]})],sp:2},
+ doorHang:{k:[m(STAND,{t:-110,h:-100,a1:[-5,-5],a2:[-8,-8],l1:[60,105],l2:[62,105]}),m(STAND,{t:-120,h:-105,a1:[-5,-5],a2:[-8,-8],l1:[45,110],l2:[47,110]})],props:{wall:1},sp:2},
+ feetHang:{k:[HANG,m(HANG,{c:-.8})],props:{bar:1},sp:2},
+ scapPull:{k:[HANG,m(HANG,{a1:[-80,-90],a2:[-84,-94],h:-95})],props:{bar:1}},
+ chinNeg:{k:[m(HANG,{a1:[70,-100],a2:[68,-102],l1:[60,100],l2:[65,100]}),m(HANG,{l1:[85,95],l2:[92,92]})],props:{bar:1},sp:2.2},
+ tuckRaise:{k:[m(HANG,{l1:[92,90],l2:[88,90]}),m(HANG,{c:2,l1:[-15,95],l2:[-12,95]})],props:{bar:1}},
+ pSupport:{k:[{t:-90,a1:[90,90],a2:[90,90],l1:[5,95],l2:[8,95]},{t:-90,a1:[90,90],a2:[90,90],l1:[0,92],l2:[3,92]}],props:{pbars:1},sp:2},
+ pTuckPrep:{k:[{t:-90,a1:[90,90],a2:[90,90],l1:[5,95],l2:[8,95]},{t:-90,a1:[90,90],a2:[90,90],l1:[-15,85],l2:[8,95]}],props:{pbars:1}},
+ pTuck:{k:[{t:-88,a1:[90,90],a2:[90,90],l1:[-40,75],l2:[-42,77]},{t:-86,a1:[90,90],a2:[90,90],l1:[-45,72],l2:[-47,74]}],props:{pbars:1},sp:1.5},
+ pPush:{k:[KNEEPL,m(KNEEPL,{t:-4,a1:[125,65],a2:[123,63]})],props:{pbars:1}},
+ pFrog:{k:[FROG,m(FROG,{t:-6,l1:[10,140],l2:[12,142]})],props:{pbars:1},sp:1.4},
+};
+const MAP={intention:"meditate",boxBreath:"meditate",easyBreath:"meditate",gratitude:"lieBreath",bodyScan:"lieBreath",backstep:"backwalk",
+ sixWalk:"sixWalk",babyRoll:"backRock",pullUp:"chinNeg",bearLateral:"bearCrawl",squatHold:"squatHold"};
+function clipFor(id){return C[MAP[id]||id]||C.stand}
+const dir=a=>[Math.cos(a*D),Math.sin(a*D)];
+function joints(p){
+ const t=p.t,P=[0,0],td=dir(t),N=[P[0]+td[0]*B.torso,P[1]+td[1]*B.torso];
+ const h=p.h==null?t:p.h,hd=dir(h),H=[N[0]+hd[0]*B.neck,N[1]+hd[1]*B.neck];
+ const arm=a=>{const u=dir(a[0]),f=dir(a[1]);const E=[N[0]+u[0]*B.up,N[1]+u[1]*B.up];return [E,[E[0]+f[0]*B.fore,E[1]+f[1]*B.fore]]};
+ const leg=(l,fa)=>{const u=dir(l[0]),s=dir(l[1]);const K=[P[0]+u[0]*B.thigh,P[1]+u[1]*B.thigh];const A=[K[0]+s[0]*B.shin,K[1]+s[1]*B.shin];
+  const fd=dir(fa==null?l[1]-90:fa);return [K,A,[A[0]+fd[0]*B.foot,A[1]+fd[1]*B.foot]]};
+ const [E1,W1]=arm(p.a1),[E2,W2]=arm(p.a2),[K1,A1,T1]=leg(p.l1,p.f1),[K2,A2,T2]=leg(p.l2,p.f2);
+ // spine control point
+ const c=p.c||0,mid=[(P[0]+N[0])/2,(P[1]+N[1])/2],nrm=[td[1],-td[0]];const S=[mid[0]+nrm[0]*c*2,mid[1]+nrm[1]*c*2];
+ let J={P,N,H,E1,W1,E2,W2,K1,A1,T1,K2,A2,T2,S};
+ if(p.r){const cs=Math.cos(p.r*D),sn=Math.sin(p.r*D);for(const k in J){const [x,y]=J[k];J[k]=[x*cs-y*sn,x*sn+y*cs]}}
+ // place
+ let dx,dy;const pts=Object.entries(J).filter(([k])=>k!=="S").map(e=>e[1]);
+ const minx=Math.min(...pts.map(q=>q[0])),maxx=Math.max(...pts.map(q=>q[0]));dx=60-(minx+maxx)/2;
+ if(p.anchor==="hands"){dy=5-(J.W1[1]+J.W2[1])/2}else{const maxy=Math.max(...pts.map(q=>q[1]),J.H[1]+B.head);dy=FLOOR-maxy}
+ for(const k in J)J[k]=[J[k][0]+dx,J[k][1]+dy];return J;}
+const lerpA=(a,b,u)=>a+(b-a)*u;
+function mix(a,b,u){const o={};for(const k of new Set([...Object.keys(a),...Object.keys(b)])){const x=a[k],y=b[k];
+  if(Array.isArray(x)||Array.isArray(y)){const X=x||y,Y=y||x;o[k]=[lerpA(X[0],Y[0],u),lerpA(X[1],Y[1],u)]}
+  else if(typeof x==="number"||typeof y==="number"){const X=x==null?(k==="h"?(a.t):(k==="c"||k==="r"?0:y)):x,Y=y==null?(k==="h"?(b.t):(k==="c"||k==="r"?0:x)):y;o[k]=lerpA(X,Y,u)}
+  else o[k]=x??y}return o;}
+function poseAt(clip,time){const k=clip.k,sp=clip.sp||1;if(k.length===1)return m(STAND,k[0]);
+ const segs=clip.loop?k.length:(k.length-1)*2;const tt=(time/sp)%segs;let i=Math.floor(tt),u=tt-i;u=u*u*(3-2*u);
+ let a,b;if(clip.loop){a=k[i];b=k[(i+1)%k.length]}else{const fw=i<k.length-1;const j=fw?i:segs-i;a=k[fw?j:j];b=k[fw?j+1:j-1]}
+ return mix(m(STAND,a),m(STAND,b),u);}
+const f=n=>n.toFixed(1);
+function draw(clip,time,col){const p=poseAt(clip,time);const J=joints(p);const pr=clip.props||{};let s="";
+ const L=(pts,w,c,o)=>`<polyline points="${pts.map(q=>f(q[0])+","+f(q[1])).join(" ")}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${o||1}"/>`;
+ s+=`<line x1="4" y1="${FLOOR+3}" x2="116" y2="${FLOOR+3}" stroke="#ffffff22" stroke-width="1.5"/>`;
+ const xs=[J.W1[0],J.W2[0]],hx=Math.max(...xs),hy=Math.max(J.W1[1],J.W2[1]);
+ if(pr.wall){const x=Math.max(J.W1[0],J.W2[0],J.T1[0],J.T2[0],J.H[0])+3;s+=`<rect x="${f(x)}" y="6" width="5" height="${FLOOR-3}" fill="#ffffff14"/>`}
+ if(pr.wallL){const x=Math.min(J.P[0],J.N[0],J.H[0])-9;s+=`<rect x="${f(x)}" y="6" width="5" height="${FLOOR-3}" fill="#ffffff14"/>`}
+ if(pr.bar){s+=`<line x1="20" y1="${f(Math.min(J.W1[1],J.W2[1])-1)}" x2="100" y2="${f(Math.min(J.W1[1],J.W2[1])-1)}" stroke="#ffffff55" stroke-width="2.5" stroke-linecap="round"/>`}
+ if(pr.bench){const y=hy+2.5;s+=`<rect x="${f(hx-14)}" y="${f(y)}" width="24" height="3" rx="1" fill="#ffffff30"/><line x1="${f(hx-11)}" y1="${f(y)}" x2="${f(hx-11)}" y2="${FLOOR+3}" stroke="#ffffff25" stroke-width="2"/><line x1="${f(hx+7)}" y1="${f(y)}" x2="${f(hx+7)}" y2="${FLOOR+3}" stroke="#ffffff25" stroke-width="2"/>`}
+ if(pr.pbars){for(const W of [J.W1,J.W2]){s+=`<path d="M${f(W[0]-6)} ${FLOOR+3} L${f(W[0]-4)} ${f(W[1]+1.5)} L${f(W[0]+4)} ${f(W[1]+1.5)} L${f(W[0]+6)} ${FLOOR+3}" fill="none" stroke="#ffffff35" stroke-width="1.6"/>`}}
+ if(pr.chair){const x=pr.chair==="front"?hx+2:J.P[0]-6,y=pr.chair==="front"?hy+1:J.P[1]+2;s+=pr.chair==="front"?`<path d="M${f(x)} ${f(y-2)} L${f(x)} ${FLOOR+3} M${f(x)} ${f(y+12)} L${f(x+12)} ${f(y+12)} L${f(x+12)} ${FLOOR+3}" stroke="#ffffff30" stroke-width="2" fill="none"/>`
+   :`<path d="M${f(x)} ${f(y)} L${f(x+14)} ${f(y)} M${f(x+2)} ${f(y)} L${f(x+2)} ${FLOOR+3} M${f(x+13)} ${f(y)} L${f(x+13)} ${FLOOR+3} M${f(x)} ${f(y)} L${f(x)} ${f(y-18)}" stroke="#ffffff30" stroke-width="2" fill="none"/>`}
+ if(pr.chairBack){const x=J.P[0]-10;const y=FLOOR-15;s+=`<path d="M${f(x)} ${y} L${f(x+14)} ${y} M${f(x+2)} ${y} L${f(x+2)} ${FLOOR+3} M${f(x+13)} ${y} L${f(x+13)} ${FLOOR+3} M${f(x)} ${y} L${f(x)} ${y-18}" stroke="#ffffff30" stroke-width="2" fill="none"/>`}
+ if(pr.chairLegs){const x=Math.min(J.A1[0],J.A2[0],J.K1[0])-4,y=Math.max(J.A1[1],J.K1[1])+3;s+=`<path d="M${f(x)} ${f(y)} L${f(x+20)} ${f(y)} M${f(x+2)} ${f(y)} L${f(x+2)} ${FLOOR+3} M${f(x+18)} ${f(y)} L${f(x+18)} ${FLOOR+3}" stroke="#ffffff30" stroke-width="2" fill="none"/>`}
+ if(pr.sofa){const x=Math.min(J.T2[0],J.A2[0])-8;s+=`<rect x="${f(x)}" y="${FLOOR-22}" width="10" height="25" rx="3" fill="#ffffff14"/>`}
+ if(pr.breath){const ph=(Math.sin(time*Math.PI/ (clip.sp||3))+1)/2;s+=`<circle cx="${f(J.N[0])}" cy="${f(J.N[1]+8)}" r="${f(14+ph*10)}" fill="${col}" opacity="${f(.06+ph*.08)}"/>`}
+ const far="#8b95a3";
+ s+=L([J.P,J.K2,J.A2,J.T2],4.2,far,.85)+L([J.N,J.E2,J.W2],3.8,far,.85);
+ s+=`<path d="M${f(J.P[0])} ${f(J.P[1])} Q${f(J.S[0])} ${f(J.S[1])} ${f(J.N[0])} ${f(J.N[1])}" fill="none" stroke="#eef1f4" stroke-width="5.5" stroke-linecap="round"/>`;
+ s+=`<circle cx="${f(J.H[0])}" cy="${f(J.H[1])}" r="${B.head}" fill="#eef1f4"/>`;
+ s+=L([J.P,J.K1,J.A1,J.T1],4.6,col)+L([J.N,J.E1,J.W1],4.2,col);
+ return s;}
+window.FIG={clipFor,draw,C,BASE:{STAND,QUAD,BEAST,SUP,PRONE,SEAT,CHAIR,SQUAT,FROG,KNEEPL,INCL,HANG,SIDE,CRAB,LUNGE,SEATL},m};
+})();
+/* Anatomy review corrections */
+(function(){var OVR={};const B=FIG.BASE,m=FIG.m;
+{
+// group 1 fixes
+// Quadruped base: model arm (25) is longer than thigh (16), so torso tilts up ~20deg to keep both hands and knees on the floor; tops of feet flat (f=180).
+const Q1=m(B.QUAD,{t:-16,h:-4,a1:[84,82],a2:[83,81],l1:[90,180],l2:[92,180],f1:180,f2:180});
+// Supine: feet flat with toes pointing away from the head (f = 180) instead of tucked toward the hips.
+const S1=m(B.SUP,{f1:185,f2:185});
+OVR.catcow={k:[m(Q1,{c:4,h:35}),m(Q1,{c:-3,h:-40})]};
+OVR.birddog={k:[Q1,m(Q1,{a1:[-14,-14],l2:[166,166],f2:76})]};
+OVR.birdHalf={k:[Q1,m(Q1,{l2:[166,166],f2:76})]};
+OVR.wristprep={k:[m(Q1,{t:-16,a1:[70,68],a2:[69,67],l1:[72,180],l2:[74,180]}),m(Q1,{t:-17,a1:[102,100],a2:[101,99],l1:[106,180],l2:[108,180]})],sp:1.2};
+// 90/90: actually seated on the floor leaning back on hands; knees swing from upright to dropped (near-side view of the switch).
+OVR.hip9090={k:[m(B.SEAT,{t:-105,h:-90,a1:[122,100],a2:[124,102],l1:[-42,55],l2:[-40,57],f1:5,f2:8}),m(B.SEAT,{t:-100,h:-88,a1:[122,100],a2:[124,102],l1:[4,176],l2:[-18,158],f1:176,f2:160})],sp:1.4};
+// Windshield wipers: knees lower toward the floor with the feet staying planted (no lifting of the trunk), feet flat.
+OVR.wipers={k:[S1,m(S1,{l1:[-150,132],l2:[-148,130],f1:180,f2:180})],sp:1.3};
+OVR.braceBreath={k:[m(S1,{c:0}),m(S1,{c:-1.5})],sp:2};
+OVR.heelSlide={k:[S1,m(S1,{l1:[-178,178],f1:270})]};
+OVR.curlup={k:[m(S1,{l2:[178,178],f2:-90,a1:[172,178],a2:[170,178]}),m(S1,{t:-7,h:-24,l2:[178,178],f2:-90,a1:[168,176],a2:[166,176]})],sp:1.6};
+// Dead bug: heel lowers by extending the hip with the knee kept at 90 deg, so the heel taps at floor level instead of lifting the body.
+OVR.deadbug={k:[m(B.SUP,{l1:[-90,180],l2:[-94,176],f1:-90,f2:-94,a1:[-90,-90],a2:[-92,-92]}),m(B.SUP,{l1:[-132,138],l2:[-94,176],f1:228,f2:-94,a1:[-90,-90],a2:[-15,-8]})],sp:1.4};
+// Standing clips: back legs were hyperextended (shin angle < thigh angle); legs re-solved so both feet stay planted.
+OVR.standFlexor={k:[m(B.STAND,{a2:[10,5],l1:[74.1,77],l2:[104.6,128.5],f1:0,f2:45}),m(B.STAND,{a2:[12,7],l1:[56,100.6],l2:[104.2,139],f1:0,f2:45})],props:{wall:1}};
+OVR.backwalk={k:[m(B.STAND,{t:-88,l1:[72,98],l2:[108,114],f1:5,a1:[112,100],a2:[70,58]}),m(B.STAND,{t:-88,l1:[108,114],l2:[72,98],f2:5,a1:[70,58],a2:[112,100]})]};
+OVR.kneewall={k:[m(B.STAND,{t:-88,a1:[67.7,-61.3],a2:[69,-60],l1:[75.6,89.9],l2:[109,123.3],f1:0,f2:40}),m(B.STAND,{t:-88,a1:[85.6,-56.1],a2:[87,-55],l1:[55.5,120.3],l2:[102.1,148.5],f1:0,f2:40})],props:{wall:1},sp:1.2};
+OVR.splitsquat={k:[m(B.STAND,{t:-86,a1:[40,30],a2:[38,28],l1:[61.6,95.7],l2:[127.5,130.4],f1:0,f2:55}),m(B.STAND,{t:-84,a1:[55,40],a2:[53,38],l1:[24,122.6],l2:[108.3,177.1],f1:0,f2:55})],props:{chair:"front"},sp:1.4};
+OVR.wallSide={k:[m(B.STAND,{t:-70,a1:[0,-80],l1:[110,110],l2:[108,108],f1:5,f2:5}),m(B.STAND,{t:-67,a1:[-4,-80],l1:[113,113],l2:[111,111],f1:5,f2:5})],props:{wall:1},sp:2};
+// Wall slides: forearms stay vertical on the wall while the elbows rise (slight lean in from the ankles keeps them on the wall).
+OVR.wallslide={k:[m(B.STAND,{t:-88,l1:[92,92],l2:[92,92],f1:0,f2:0,a1:[-15,-85],a2:[-17,-87]}),m(B.STAND,{t:-82,l1:[98,98],l2:[98,98],f1:0,f2:0,a1:[-45,-85],a2:[-47,-87]})],props:{wall:1},sp:1.4};
+// Wrist stand: forearm was bending backward past straight (elbow hyperextension); now palms on a table/chair back with a lean in.
+OVR.wristStand={k:[m(B.STAND,{a1:[55,55],a2:[53,53]}),m(B.STAND,{t:-80,h:-78,a1:[64,64],a2:[62,62],l1:[94,94],l2:[94,94]})],props:{chair:"front"},sp:1.4};
+// Ankle pumps: legs were horizontal at hip height (sitting on the floor); now heels resting on the floor out in front of the chair.
+OVR.anklePump={k:[m(B.CHAIR,{l1:[10,60],l2:[12,62],f1:20,f2:22}),m(B.CHAIR,{l1:[10,60],l2:[12,62],f1:-52,f2:-50})],props:{chair:1}};
+// Kneeling side plank: body floated on the elbow at the start; now hips start on the floor and lift to a straight knee-hip-shoulder line.
+OVR.sideplank={k:[m(B.SIDE,{t:-33,h:-25,a1:[90,0],a2:[150,165],l1:[180,180],l2:[182,182]}),m(B.SIDE,{t:-19,h:-12,a1:[90,0],a2:[160,170],l1:[161,180],l2:[162,182]})],sp:1.4};
+// Side-lying ER: forearm and bent legs pushed the body off the floor; bottom arm now under the head, legs lying long.
+OVR.sideER={k:[m(B.SIDE,{a1:[180,20],a2:[2,2],l1:[178,184],l2:[176,182]}),m(B.SIDE,{a1:[180,-80],a2:[2,2],l1:[178,184],l2:[176,182]})],sp:1.5};
+// Half-kneel: back toes pointed into the floor kept the back knee off the ground; heights re-balanced so front heel and back knee both touch.
+OVR.hipflexor={k:[m(B.LUNGE,{a2:[30,0],l1:[-4,100],l2:[115,180],f1:0,f2:180}),m(B.LUNGE,{t:-92,a2:[25,0],l1:[-8,106],l2:[125,180],f1:0,f2:180})],props:{chair:"front"},sp:1.4};
+// Tib raises: torso was leaning away from the wall; back now flat against it with feet stepped forward.
+OVR.tibraise={k:[m(B.STAND,{t:-91,h:-91,l1:[78,82],l2:[76,80],f1:0,f2:0}),m(B.STAND,{t:-91,h:-91,l1:[78,82],l2:[76,80],f1:-40,f2:-40})],props:{wallL:1}};
+}
+{
+// group 2 fixes
+const QF=m(B.QUAD,{t:-22,h:-8,f1:180,f2:180}); // quadruped with knees AND hands on the floor
+OVR.sitStand={k:[
+ m(B.CHAIR,{t:-72,a1:[60,30],a2:[55,25],l1:[0,105],l2:[3,105],f1:0,f2:0}),
+ m(B.CHAIR,{t:-42,h:-30,a1:[20,5],a2:[18,3],l1:[30,108],l2:[33,108],f1:0,f2:0}),
+ m(B.STAND,{a1:[92,88],a2:[86,84]})],sp:1.1,props:{chairBack:1}};
+OVR.wallpush={k:[
+ m(B.STAND,{t:-64,h:-60,c:.8,a1:[12,12],a2:[14,14],l1:[116,116],l2:[117,117],f1:15,f2:15}),
+ m(B.STAND,{t:-55,h:-52,c:-.3,a1:[48,-47],a2:[50,-45],l1:[125,125],l2:[126,126],f1:20,f2:20})],sp:1.1,props:{wall:1}};
+OVR.wallScap={k:[
+ m(B.STAND,{t:-64,h:-62,c:-.6,a1:[12,12],a2:[14,14],l1:[116,116],l2:[117,117],f1:15,f2:15}),
+ m(B.STAND,{t:-62,h:-56,c:1.6,a1:[13,13],a2:[15,15],l1:[117,117],l2:[118,118],f1:15,f2:15})],sp:1,props:{wall:1}};
+OVR.toprock={k:[
+ m(B.STAND,{t:-87,l1:[62,98],l2:[100,106],a1:[55,10],a2:[120,105]}),
+ m(B.STAND,{t:-87,l1:[98,106],l2:[62,98],a1:[120,105],a2:[55,10]})],sp:.55};
+OVR.stepTouch={k:[
+ m(B.STAND,{l1:[84,100],l2:[96,128],f2:60,a1:[70,40],a2:[110,80]}),
+ m(B.STAND,{l1:[96,128],l2:[84,100],f1:60,a1:[110,80],a2:[70,40]})],sp:.6};
+OVR.childpose={k:[
+ {t:12,h:10,c:.4,a1:[16,8],a2:[14,6],l1:[36,180],l2:[38,180],f1:180,f2:180},
+ {t:11,h:9,c:1.4,a1:[15,7],a2:[13,5],l1:[36,180],l2:[38,180],f1:180,f2:180}],sp:2.5};
+OVR.croc={k:[
+ m(B.PRONE,{h:-4,a1:[8,178],a2:[6,176]}),
+ m(B.PRONE,{h:-4,c:1.5,a1:[8,178],a2:[6,176]})],sp:2.5};
+OVR.breath9090={k:[
+ m(B.SUP,{l1:[-90,180],l2:[-92,180],f1:-90,f2:-90}),
+ m(B.SUP,{l1:[-90,180],l2:[-92,180],f1:-90,f2:-90,c:.9})],props:{chairLegs:1},sp:2.5};
+OVR.meditate={k:[
+ m(B.SEAT,{l1:[8,174],l2:[12,168],f1:174,f2:168,a1:[80,15],a2:[78,12]}),
+ m(B.SEAT,{t:-91,c:-1,l1:[8,174],l2:[12,168],f1:174,f2:168,a1:[80,15],a2:[78,12]})],props:{breath:1},sp:3};
+OVR.lieBreath={k:[B.SUP,m(B.SUP,{c:.9})],props:{breath:1},sp:3};
+OVR.hamstring={k:[
+ m(B.SUP,{l2:[-100,-100],f2:-10,a1:[-128,-118],a2:[-130,-120]}),
+ m(B.SUP,{l2:[-84,-84],f2:6,a1:[-120,-108],a2:[-122,-110]})],sp:2};
+OVR.hamSeated={k:[
+ m(B.CHAIR,{l1:[30,30],f1:-60,a1:[75,40],a2:[72,38]}),
+ m(B.CHAIR,{t:-58,h:-52,l1:[30,30],f1:-60,a1:[55,45],a2:[53,43]})],props:{chair:1},sp:2};
+OVR.figure4={k:[
+ m(B.SUP,{l1:[-125,98],l2:[-45,180],f2:-90,a1:[-165,-155],a2:[-167,-157]}),
+ m(B.SUP,{l1:[-95,165],l2:[-50,185],f1:75,f2:-85,a1:[-160,-150],a2:[-162,-152]})],sp:2};
+OVR.quadSide={k:[
+ {t:0,h:-8,a1:[-158,-168],a2:[0,-5],l1:[180,-30],l2:[178,178],f1:-120,f2:90},
+ {t:0,h:-8,a1:[-165,-172],a2:[0,-5],l1:[180,-15],l2:[178,178],f1:-105,f2:90}],sp:2};
+OVR.adductor={k:[
+ m(QF,{l2:[150,150],f2:60}),
+ m(QF,{t:-26,h:-12,a1:[61,61],a2:[59,59],l1:[45,180],l2:[159,159],f2:69})],sp:1.4};
+OVR.butterfly={k:[
+ m(B.SEAT,{t:-90,h:-88,l1:[-26,140],l2:[-22,144],f1:15,f2:18,a1:[75,30],a2:[73,28]}),
+ m(B.SEAT,{t:-88,h:-84,l1:[-6,170],l2:[-3,172],f1:15,f2:18,a1:[72,10],a2:[70,8]})],props:{wallL:1},sp:2};
+OVR.figure4Chair={k:[m(B.CHAIR,{l2:[-30,22],f2:-40}),m(B.CHAIR,{t:-70,h:-60,l2:[-30,22],f2:-40,a1:[70,25],a2:[65,20]})],props:{chair:1},sp:2};
+OVR.straddleReach={k:[B.SEATL,m(B.SEATL,{t:-48,h:-35,a1:[45,35],a2:[43,33]})],sp:2};
+OVR.threadNeedle={k:[
+ m(QF,{t:25,h:32,a1:[160,180],a2:[18,18],l1:[92,180],l2:[94,180]}),
+ QF,
+ m(QF,{h:-35,a1:[-90,-92]})],sp:1.4};
+OVR.pecDoor={k:[
+ m(B.STAND,{a1:[165,-88],a2:[85,88]}),
+ m(B.STAND,{t:-82,h:-84,a1:[172,-86],a2:[80,84],l1:[78,96],l2:[100,98]})],props:{wallL:1},sp:2};
+OVR.calfWall={k:[
+ m(B.STAND,{t:-62,h:-58,a1:[2,2],a2:[0,0],l1:[70,100],l2:[118,118],f2:0}),
+ m(B.STAND,{t:-60,h:-56,a1:[4,4],a2:[2,2],l1:[66,104],l2:[112,128],f2:0})],props:{wall:1},sp:2};
+OVR.neckSide={k:[m(B.CHAIR,{a1:[95,92],a2:[92,90],h:-90}),m(B.CHAIR,{a1:[95,92],a2:[92,90],h:-74})],props:{chair:1},sp:2};
+OVR.hollowTuck={k:[
+ m(B.SUP,{t:-12,h:-32,c:-1,l1:[-55,160],l2:[-58,162],a1:[-155,-150],a2:[-157,-152]}),
+ m(B.SUP,{t:-15,h:-36,c:-1.2,l1:[-58,158],l2:[-61,160],a1:[-157,-152],a2:[-159,-154]})],sp:1.5};
+}
+{
+// group 3 fixes
+const FS={t:15,c:2,h:50,a1:[135,62],a2:[133,60],l1:[50,131],l2:[52,133],f1:20,f2:20};
+OVR.frogLean={k:[m(FS,{t:2,h:35,a1:[108,80],a2:[106,78],l1:[40,118],l2:[42,120]}),FS],sp:1.4};
+OVR.tripod={k:[FS,m(FS,{t:22,h:58,r:4,l1:[55,200],l2:[57,202],f1:120,f2:120})],sp:1.2};
+const BALL={t:-14,h:-80,c:-2,l1:[-60,150],l2:[-62,152],a1:[170,216],a2:[168,214]};
+OVR.backRock={k:[m(BALL,{r:6}),m(BALL,{r:18})],sp:1};
+OVR.millDrill={k:[m(B.SUP,{t:-10,h:-25,l1:[-40,-60],l2:[-150,-165],a1:[-40,10],r:-18}),m(B.SUP,{t:-10,h:-25,l1:[-150,-165],l2:[-40,-60],a1:[-40,10],r:18})],sp:.7};
+const TURT={t:0,h:15,c:1.5,a1:[168,90],a2:[166,88],l1:[60,180],l2:[62,180]};
+OVR.turtleLean={k:[TURT,m(TURT,{t:4,h:20,a1:[160,92],a2:[158,90],l1:[35,165]})],sp:1.4};
+OVR.turtleWalk={k:[TURT,m(TURT,{t:2,a2:[166,60]}),TURT,m(TURT,{t:-2,a1:[168,62]})],sp:.8,loop:1};
+const BABY={t:30,h:8,a1:[210,90],a2:[150,40],l1:[70,168],l2:[74,170],f1:100,f2:100};
+OVR.babyLean={k:[m(BABY,{t:24,l1:[80,165],l2:[82,168]}),m(BABY,{t:34,h:12})],sp:1.4};
+const CHL={t:-125,h:-100,a1:[55,90],a2:[100,95],l1:[-45,63],l2:[-40,68],f1:0,f2:0};
+OVR.chairLean={k:[CHL,m(CHL,{t:-140,h:-115,a1:[40,90],a2:[-60,-40],l1:[-35,70],l2:[-30,75]})],sp:1.4};
+OVR.airDrill={k:[m(B.FROG,{t:30,h:50,a1:[95,90],a2:[93,88],l1:[70,120],l2:[75,125]}),m(B.FROG,{t:60,h:80,a1:[95,90],a2:[93,88],l1:[80,100],l2:[-110,-110]})],sp:.8};
+OVR.kickTap={k:[m(B.SQUAT,{t:-80,h:-80,a1:[120,100],a2:[118,98]}),m(B.SQUAT,{t:-80,h:-80,a1:[120,100],a2:[118,98],l1:[25,25],f1:-60})],props:{bench:1},sp:.6};
+OVR.standKick={k:[m(B.STAND,{l2:[85,97]}),m(B.STAND,{l2:[85,97],l1:[35,35],f1:-50})],sp:.6};
+const INC={t:-38,h:-30,a1:[96,92],a2:[94,90],l1:[142,142],l2:[144,144]};
+OVR.inclinePlank={k:[INC,m(INC,{c:-.8})],props:{bench:1},sp:2};
+OVR.inclinePush={k:[INC,m(INC,{t:-22,h:-15,a1:[181,76],a2:[179,74],l1:[158,158],l2:[160,160]})],props:{bench:1}};
+OVR.benchCircle={k:[m(INC,{l1:[140,140],l2:[132,170]}),m(INC,{l1:[132,170],l2:[146,146]})],props:{bench:1},sp:.8};
+const KP={t:-38,h:-30,a1:[96,94],a2:[94,92],l1:[142,190],l2:[144,192],f1:200,f2:200};
+OVR.kneePush={k:[KP,m(KP,{t:-17,h:-10,l1:[163,190],l2:[165,192],f1:200,f2:200,a1:[178,70],a2:[176,68]})]};
+const KPL={t:-19,h:-14,a1:[90,0],a2:[88,-2],l1:[161,190],l2:[163,192],f1:200,f2:200};
+OVR.kneePlank={k:[KPL,m(KPL,{c:-.6})],sp:2};
+OVR.proneY={k:[m(B.PRONE,{a1:[-5,-5],a2:[-3,-3]}),m(B.PRONE,{a1:[-15,-15],a2:[-13,-13]})],sp:1.3};
+OVR.tabletopTaps={k:[B.QUAD,m(B.QUAD,{a1:[120,-30]})],sp:.9};
+const BE=B.BEAST;
+OVR.bearCrawl={k:[
+ m(BE,{a1:[75,85],l2:[85,169],a2:[103,97],l1:[118,163]}),
+ m(BE,{a1:[90,90],l2:[103,168],a2:[80,50],l1:[100,180]}),
+ m(BE,{a2:[75,85],l1:[85,169],a1:[103,97],l2:[118,163]}),
+ m(BE,{a2:[90,90],l1:[103,168],a1:[80,50],l2:[100,180]})],sp:.45,loop:1};
+OVR.bridge={k:[B.SUP,m(B.SUP,{t:22,h:3,l1:[-165,82],l2:[-167,84]})],sp:1.4};
+const SW=m(B.INCL,{t:-30});
+OVR.sixWalk={k:[m(SW,{l1:[55,112],l2:[119,119]}),m(SW,{l1:[85,140],l2:[80,130]}),m(SW,{l1:[119,119],l2:[55,112]}),m(SW,{l1:[80,130],l2:[85,140]})],props:{bench:1},sp:.8,loop:1};
+}
+{
+// group 4 fixes
+OVR.crabHold = {k:[ {t:-130,h:-100,a1:[100,95],a2:[102,97],l1:[-35,95],l2:[-32,95]}, {t:-150,h:-115,a1:[100,95],a2:[102,97],l1:[-10,95],l2:[-8,95]} ], sp:1.4};
+OVR.apeShuffle = {k:[ m(B.SQUAT,{t:-25,h:-5,a1:[72,76],a2:[70,74],l1:[-8,108],l2:[-5,108]}), m(B.SQUAT,{t:-15,h:0,a1:[85,85],a2:[83,83],l1:[-20,95],l2:[-18,95]}) ], sp:.7};
+OVR.frogRock = {k:[ m(B.SQUAT,{t:-25,h:-10,a1:[86,90],a2:[84,88],l1:[-3,100],l2:[0,100]}), m(B.SQUAT,{t:-18,h:0,a1:[98,102],a2:[96,100],l1:[-8,110],l2:[-5,110],f1:45,f2:45}) ], sp:1.2};
+OVR.kickThrough = {k:[ B.QUAD, m(B.QUAD,{t:-50,h:-60,a1:[95,95],a2:[-80,-80],l1:[30,32],l2:[70,170],f1:-30}) ], sp:1.1};
+OVR.inchworm = {k:[ m(B.STAND,{t:-90}), {t:45,h:70,a1:[36,36],a2:[34,34],l1:[70,105],l2:[72,107]}, {t:30,h:45,a1:[90,90],a2:[88,88],l1:[140,140],l2:[142,142],f1:60,f2:60}, {t:-5,h:5,a1:[90,90],a2:[88,88],l1:[178,178],l2:[176,176],f1:90,f2:90} ], sp:1.1};
+OVR.revLunge = {k:[ m(B.STAND,{a1:[20,10]}), m(B.STAND,{a1:[28,18],l1:[20,98],l2:[105,160],f2:40}) ], props:{chair:"front"}};
+OVR.wallSit = {k:[ m(B.CHAIR,{a1:[95,92],a2:[92,90],l1:[45,100],l2:[47,100]}), m(B.CHAIR,{a1:[95,92],a2:[92,90],l1:[30,95],l2:[32,95]}) ], props:{wallL:1}, sp:2};
+OVR.stepUp = {k:[ m(B.STAND,{t:-84,a1:[20,10],l1:[30,105],l2:[100,95],f1:0}), m(B.STAND,{a1:[20,10],l1:[88,92],l2:[70,110]}) ], props:{wall:1}};
+OVR.latBench = {k:[ {t:0,h:30,a1:[-15,0],a2:[-17,0],l1:[90,180],l2:[92,180]}, {t:14,h:40,a1:[-25,0],a2:[-27,0],l1:[70,180],l2:[72,180]} ], props:{bench:1}, sp:2};
+OVR.doorHang = {k:[ m(B.STAND,{t:-72,h:-62,a1:[-5,25],a2:[-8,22],l1:[82,96],l2:[84,96]}), m(B.STAND,{t:-40,h:-25,a1:[-18,-18],a2:[-21,-21],l1:[50,115],l2:[52,115]}) ], props:{wall:1}, sp:2};
+OVR.feetHang = {k:[ m(B.HANG,{l1:[-2,88],l2:[2,92]}), m(B.HANG,{c:-.8,l1:[-2,88],l2:[2,92]}) ], props:{bar:1,chairLegs:1}, sp:2};
+OVR.scapPull = {k:[ m(B.HANG,{l1:[-2,88],l2:[2,92]}), m(B.HANG,{t:-96,h:-82,c:-.6,a1:[-76,-76],a2:[-79,-79],l1:[-6,86],l2:[-2,90]}) ], props:{bar:1,chairLegs:1}};
+OVR.chinNeg = {k:[ m(B.HANG,{t:-95,h:-80,a1:[25,-85],a2:[23,-87],l1:[20,100],l2:[25,102]}), m(B.HANG,{l1:[-2,88],l2:[2,92]}) ], props:{bar:1}, sp:2.2};
+OVR.tuckRaise = {k:[ m(B.HANG,{l1:[-2,88],l2:[2,92]}), m(B.HANG,{c:2,l1:[-60,80],l2:[-57,82]}) ], props:{bar:1}};
+OVR.pTuck = {k:[ {t:-80,h:-85,a1:[90,90],a2:[90,90],l1:[-55,60],l2:[-57,58],f1:20,f2:20}, {t:-78,h:-85,a1:[90,90],a2:[90,90],l1:[-60,55],l2:[-62,53],f1:15,f2:15} ], props:{pbars:1}, sp:1.5};
+OVR.pPush = {k:[ {t:-48,h:-40,a1:[82,82],a2:[80,80],l1:[132,195],l2:[134,195],f1:195,f2:195,c:.4}, {t:-24,h:-15,a1:[170,50],a2:[168,48],l1:[156,195],l2:[158,195],f1:195,f2:195} ], props:{pbars:1}};
+OVR.pFrog = {k:[ {t:-15,h:-5,a1:[115,80],a2:[113,78],l1:[18,98],l2:[20,100],f1:35,f2:35}, {t:-5,h:5,a1:[135,70],a2:[133,68],l1:[10,90],l2:[12,92],f1:60,f2:60} ], props:{pbars:1}, sp:1.4};
+}
+{
+const Q1=m(B.QUAD,{t:-16,h:-4,a1:[84,82],a2:[83,81],l1:[90,180],l2:[92,180],f1:180,f2:180});
+const BH=m(Q1,{t:-10,l1:[100,166],l2:[102,166],f1:90,f2:90});
+OVR.beastBrace={k:[Q1,m(Q1,{c:-.6})],sp:2};
+OVR.beastHold={k:[Q1,BH],sp:1.6};
+OVR.tabletopTaps={k:[Q1,m(Q1,{a1:[115,-75]})],sp:.9};
+}
+
+Object.assign(FIG.C,OVR);})();
+
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script>window.react=window.React;</script>
+<script src="https://unpkg.com/lucide-react@0.460.0/dist/umd/lucide-react.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
+
+<script type="text/babel" data-presets="react">
+const {useState,useEffect,useRef,useMemo,useCallback}=React;
+const L=window.LucideReact;
+const {Flame,Coins,Trophy,Sunrise,Moon,Play,Pause,SkipForward,RefreshCw,Lock,Unlock,ShoppingBag,Plus,Trash2,Check,X,Info,Heart,Zap,Star,Award,Gift,Timer,Home,GitBranch,Settings,ChevronRight,ChevronLeft,Volume2,VolumeX,RotateCcw,AlertTriangle,Sparkles,TrendingUp,Activity,BookOpen,Leaf,ListChecks,ArrowUp,ArrowDown,Pencil,Copy,Search,Music}=L;
+
+/* ---------- Exercise library ----------
+ dose: one entry per phase (0 Ground Zero, 1 Foundation, 2 Build, 3 Flow)
+ {s:sets, r:reps} or {s:sets, t:seconds}; side:true means each side */
+const EX={
+ /* MORNING */
+ catcow:{name:"Cat–Cow (small range)",area:"Spine",side:false,dose:[{s:1,r:6},{s:1,r:8},{s:1,r:10},{s:1,r:10}],
+  cues:["On hands and knees, hands under shoulders, knees under hips.","Breathe out and gently round your back, then breathe in and let it sag slightly.","Move only in the range that feels easy, about half your full range.","Push the floor away lightly so your shoulder blades don't collapse."],
+  why:"McGill recommends gentle cat–cow as a 'floss' for the spine before training: it reduces stiffness without loading the discs, as long as you stay away from end range.",
+  avoid:"Skip end-range bending if it reproduces back pain. Use the seated version if kneeling hurts your wrists or knees.",alt:"seatedCatcow"},
+ seatedCatcow:{name:"Seated Cat–Cow",area:"Spine",side:false,dose:[{s:1,r:6},{s:1,r:8},{s:1,r:10},{s:1,r:10}],
+  cues:["Sit tall on a chair edge, hands on knees.","Breathe out and slump gently, breathe in and lift your chest.","Keep the motion slow and small."],
+  why:"Same spinal mobility idea with no weight on the wrists or knees.",avoid:"Stop if you get sharp or travelling pain.",alt:null},
+ hip9090:{name:"90/90 Hip Switches (hands behind)",area:"Hips",side:false,dose:[{s:1,r:6},{s:1,r:8},{s:2,r:8},{s:2,r:10}],
+  cues:["Sit with both knees bent to about 90°, feet wider than hips.","Lean back on your hands for support.","Let both knees drop to one side, then the other, slowly.","Keep your chest tall; don't force the knees to the floor."],
+  why:"Rotating the hips through internal and external rotation in a supported sit is a staple of modern hip mobility work and prepares the hips for floorwork.",
+  avoid:"If your knees complain, widen your feet. Use windshield wipers if sitting on the floor hurts your back.",alt:"wipers"},
+ wipers:{name:"Windshield Wipers (lying)",area:"Hips",side:false,dose:[{s:1,r:8},{s:1,r:10},{s:1,r:12},{s:1,r:12}],
+  cues:["Lie on your back, knees bent, feet wide.","Let both knees tip slowly to one side, then the other.","Keep your shoulders relaxed on the floor."],
+  why:"Gentle hip rotation with the spine fully supported.",avoid:"Make the range smaller if your lower back pinches.",alt:null},
+ hipflexor:{name:"Half-Kneeling Hip Flexor Stretch",area:"Hip flexors",side:true,dose:[{s:1,t:20},{s:1,t:30},{s:1,t:40},{s:2,t:40}],
+  cues:["Kneel on a cushion, one foot forward, hold a chair for balance.","Tuck your tailbone under and squeeze the glute of the back leg.","Shift your hips forward only a little; you should feel the front of the back hip.","Keep your ribs down; don't arch your lower back."],
+  why:"Squeezing the glute while you stretch (an active stretch) opens the hip flexor without cranking the lower back into an arch.",
+  avoid:"Use the standing version if kneeling hurts your knee.",alt:"standFlexor"},
+ standFlexor:{name:"Standing Hip Flexor Stretch",area:"Hip flexors",side:true,dose:[{s:1,t:20},{s:1,t:30},{s:1,t:30},{s:1,t:40}],
+  cues:["Stand in a short split stance holding a wall.","Tuck your tailbone and squeeze the back glute.","Bend the front knee slightly until the front of the back hip stretches."],
+  why:"Same stretch with no pressure on the knee.",avoid:"Keep it gentle; no bouncing.",alt:null},
+ tibraise:{name:"Wall Tibialis Raises",area:"Knees & shins",side:false,tag:"KOT",dose:[{s:1,r:10},{s:1,r:15},{s:2,r:15},{s:2,r:20}],
+  cues:["Lean your back and hips against a wall, feet a step forward.","Pull your toes up toward your shins as high as you can.","Lower slowly. Step feet further from the wall to make it harder.","Stop at a mild burn in the front of the shins."],
+  why:"The tibialis raise is the first move in the knees-over-toes approach: strong shins help absorb force and protect the knees when you later bend deeply.",
+  avoid:"If your back dislikes the lean, do the seated version.",alt:"seatedTib"},
+ seatedTib:{name:"Seated Toe Raises",area:"Knees & shins",side:false,tag:"KOT",dose:[{s:1,r:15},{s:1,r:20},{s:2,r:20},{s:2,r:25}],
+  cues:["Sit on a chair, feet flat.","Lift your toes as high as you can, heels stay down.","Lower slowly."],
+  why:"Trains the same shin muscle with zero back load.",avoid:"None for most people.",alt:null},
+ backwalk:{name:"Backwards Walking",area:"Knees",side:false,tag:"KOT",dose:[{s:1,t:45},{s:1,t:60},{s:1,t:90},{s:1,t:120}],
+  cues:["Clear a straight path (a hallway works).","Walk backwards with small steps, reaching back with your toes.","Stay a little bent at the knees and stay tall.","Look over your shoulder now and then."],
+  why:"Backwards walking is the knees-over-toes approach's main warm-up: it works the quads and knees with almost no joint stress and increases blood flow.",
+  avoid:"Use the supported version if balance or space is a problem.",alt:"backstep"},
+ backstep:{name:"Supported Backward Steps",area:"Knees",side:false,tag:"KOT",dose:[{s:1,t:40},{s:1,t:60},{s:1,t:60},{s:1,t:90}],
+  cues:["Hold a counter or chair.","Step one foot back, toes first, then the other, then step forward again.","Keep a soft bend in your knees."],
+  why:"Same knee-friendly pattern with full support.",avoid:"None for most people.",alt:null},
+ kneewall:{name:"Knee-to-Wall Ankle Rocks",area:"Ankles & knees",side:true,tag:"KOT",dose:[{s:1,r:8},{s:1,r:10},{s:1,r:12},{s:2,r:12}],
+  cues:["Face a wall in a short split stance, front toes a hand's width from the wall.","Keep the heel down and drive the knee forward over the toes to touch the wall.","Move the foot back a little as this gets easy.","Knee tracks over the middle toes, not inward."],
+  why:"Letting the knee travel past the toes, gently and under control, is the core idea of knees-over-toes training. Ankle mobility takes stress off the knees and lower back.",
+  avoid:"If this pinches the front of the ankle, do seated ankle pumps.",alt:"anklePump"},
+ anklePump:{name:"Seated Ankle Pumps & Circles",area:"Ankles",side:false,dose:[{s:1,r:15},{s:1,r:20},{s:1,r:20},{s:1,r:25}],
+  cues:["Sit with legs out or on a chair.","Point and flex your feet slowly, then circle each way."],
+  why:"Keeps the ankles moving with no load.",avoid:"None for most people.",alt:null},
+ wallslide:{name:"Wall Slides (low range)",area:"Shoulders",side:false,dose:[{s:1,r:6},{s:1,r:8},{s:2,r:8},{s:2,r:10}],
+  cues:["Stand with forearms on a wall, elbows at shoulder height.","Gently push into the wall so your shoulder blades wrap forward.","Slide your forearms up only as far as is pain-free, then back down.","Keep your shoulders away from your ears."],
+  why:"Wall slides train the serratus anterior and lower traps, which rotate the shoulder blade upward and keep space in the shoulder joint. They are a common part of impingement rehab.",
+  avoid:"Stop below the height where the shoulder pinches. Use seated squeezes on a flare-up day.",alt:"scapSqueeze"},
+ scapSqueeze:{name:"Seated Shoulder Blade Squeezes",area:"Shoulders",side:false,dose:[{s:1,r:8},{s:1,r:10},{s:1,r:12},{s:1,r:12}],
+  cues:["Sit tall, arms relaxed at your sides.","Gently draw the shoulder blades back and down, hold 3 seconds.","Relax fully between reps."],
+  why:"Wakes up the shoulder blade muscles without lifting the arms.",avoid:"Don't shrug.",alt:null},
+ birddog:{name:"Bird Dog (McGill)",area:"Core & back",side:true,dose:[{s:1,r:4},{s:1,r:5},{s:2,r:5},{s:2,r:6}],hold:"Hold each rep 5–8 s",
+  cues:["On hands and knees, gently brace your stomach as if about to be poked.","Reach one arm forward and the opposite leg back, no higher than your body.","Hold 5–8 seconds, then sweep the hand and knee back in.","Don't let your back arch or your hips twist."],
+  why:"One of McGill's 'Big 3'. It trains the back extensors and glutes while keeping the spine still, building endurance without compression.",
+  avoid:"Do leg-only or arm-only reaches if the full version hurts your shoulder or back.",alt:"birdHalf"},
+ birdHalf:{name:"Half Bird Dog (one limb)",area:"Core & back",side:true,dose:[{s:1,r:4},{s:1,r:5},{s:1,r:6},{s:2,r:6}],hold:"Hold each rep 5 s",
+  cues:["On hands and knees, brace gently.","Slide one leg back along the floor and lift it slightly, or reach one arm only.","Hold 5 seconds; keep the hips level."],
+  why:"Same spinal stability idea with less to control.",avoid:"Skip the arm reach if it hurts your shoulder.",alt:null},
+
+ /* EVENING */
+ wristprep:{name:"Wrist Prep Rocks",area:"Wrists",side:false,dose:[{s:1,r:8},{s:1,r:10},{s:1,r:12},{s:1,r:15}],
+  cues:["On hands and knees, fingers forward, hands under shoulders.","Rock gently forward and back over the hands.","Then turn fingers sideways and rock side to side.","Keep the pressure light at first."],
+  why:"Breaking puts lots of weight through the wrists. Gradual wrist loading before any floor drill is the standard way dancers avoid wrist pain.",
+  avoid:"Use standing wrist circles if kneeling hurts or wrists feel sore.",alt:"wristStand"},
+ wristStand:{name:"Standing Wrist Circles & Table Press",area:"Wrists",side:false,dose:[{s:1,r:10},{s:1,r:12},{s:1,r:15},{s:1,r:15}],
+  cues:["Circle wrists 10 times each way.","Then place palms on a table and lean in lightly."],
+  why:"Prepares the wrists with far less load.",avoid:"Lean less if it hurts.",alt:null},
+ curlup:{name:"McGill Curl-Up",area:"Core",side:false,dose:[{s:1,r:3},{s:1,r:4},{s:2,r:4},{s:2,r:5}],hold:"Hold each rep 8–10 s",
+  cues:["Lie on your back, one knee bent, one leg straight.","Put your hands under your lower back to keep its natural curve.","Lift only your head and shoulders a little, as if your head is on a scale.","Hold 8–10 seconds, breathing. Swap the bent leg halfway."],
+  why:"The first of McGill's 'Big 3'. It trains the abs without the repeated spine bending of a sit-up.",
+  avoid:"If your neck strains, rest your tongue on the roof of your mouth or do brace breathing.",alt:"braceBreath"},
+ braceBreath:{name:"Brace Breathing (lying)",area:"Core",side:false,dose:[{s:1,r:5},{s:1,r:6},{s:1,r:8},{s:1,r:8}],hold:"Hold each brace 5 s",
+  cues:["Lie on your back, knees bent.","Gently tighten your stomach as if bracing for a poke, about 20% effort.","Keep breathing for 5 seconds, then relax."],
+  why:"Teaches the core brace that protects the back, with no movement at all.",avoid:"None for most people.",alt:null},
+ sideplank:{name:"Side Plank from Knees",area:"Core & shoulders",side:true,dose:[{s:1,t:10},{s:1,t:15},{s:2,t:15},{s:2,t:20}],
+  cues:["Lie on your side, elbow under shoulder, knees bent behind you.","Lift your hips so knees, hips and shoulders are in line.","Push the floor away so you don't sink into the shoulder.","Lower before your form breaks."],
+  why:"The side bridge is one of McGill's 'Big 3'. The knee version builds the side core and shoulder stability at a level a complete beginner can hold.",
+  avoid:"If the shoulder complains, do the wall version.",alt:"wallSide"},
+ wallSide:{name:"Wall Side Plank",area:"Core & shoulders",side:true,dose:[{s:1,t:15},{s:1,t:20},{s:2,t:20},{s:2,t:25}],
+  cues:["Stand side-on to a wall, forearm on the wall at shoulder height.","Step feet out a little and lean in, body in a straight line.","Hold and breathe."],
+  why:"Same muscles with far less weight on the shoulder.",avoid:"Stand closer to the wall to make it easier.",alt:null},
+ deadbug:{name:"Dead Bug (heel taps)",area:"Core",side:true,dose:[{s:1,r:4},{s:1,r:6},{s:2,r:6},{s:2,r:8}],
+  cues:["On your back, knees bent at 90° above your hips, arms up to the ceiling.","Press your lower back gently into the floor.","Slowly lower one heel to tap the floor, then return.","Breathe out as you lower. Stop if your back lifts off."],
+  why:"The dead bug is the safe first step toward the hollow body hold that breaking freezes need, training the deep core while the spine is supported.",
+  avoid:"If this strains your back, do heel slides.",alt:"heelSlide"},
+ heelSlide:{name:"Heel Slides",area:"Core",side:true,dose:[{s:1,r:5},{s:1,r:6},{s:1,r:8},{s:2,r:8}],
+  cues:["On your back, knees bent, feet on the floor.","Brace gently and slide one heel out until the leg is almost straight.","Slide it back. Keep your back still."],
+  why:"Teaches core control with both feet near the floor.",avoid:"None for most people.",alt:null},
+ sideER:{name:"Side-Lying External Rotation",area:"Rotator cuff",side:true,dose:[{s:1,r:8},{s:1,r:10},{s:2,r:10},{s:2,r:12}],
+  cues:["Lie on your side, a rolled towel between your top elbow and ribs.","Elbow bent to 90°, forearm across your belly.","Rotate the forearm up toward the ceiling slowly, then lower over 3 seconds.","No weight at first; add a water bottle in later phases."],
+  why:"Side-lying external rotation is one of the most effective rotator cuff exercises in research and a core part of shoulder impingement rehab.",
+  avoid:"If any pain, do the wall isometric version.",alt:"isoER"},
+ isoER:{name:"Wall Isometric External Rotation",area:"Rotator cuff",side:true,dose:[{s:1,t:10},{s:1,t:15},{s:2,t:15},{s:2,t:20}],
+  cues:["Stand side-on to a door frame, elbow bent at 90° by your side.","Press the back of your wrist gently into the frame, about 30% effort.","Hold without moving."],
+  why:"Isometric holds strengthen the cuff and often reduce shoulder pain.",avoid:"Press more gently if it hurts.",alt:null},
+ splitsquat:{name:"Supported Split Squat (partial)",area:"Knees & hips",side:true,tag:"KOT",dose:[{s:1,r:5},{s:1,r:6},{s:2,r:6},{s:2,r:8}],
+  cues:["Stand in a long split stance, holding a chair or wall with both hands.","Lower slowly only as far as is comfortable; let the front knee travel forward over the toes.","Push through the front foot to come up. Use your hands as much as you need.","Each week aim to go a little deeper, never into pain."],
+  why:"This is the first regression of the ATG split squat from the knees-over-toes approach. Strengthening the knee in a deep, forward position, with support, builds tolerance step by step.",
+  avoid:"If your knee hurts, do sit-to-stands from a high chair.",alt:"sitStand"},
+ sitStand:{name:"Sit-to-Stand (high chair)",area:"Knees & hips",side:false,tag:"KOT",dose:[{s:1,r:5},{s:1,r:6},{s:1,r:8},{s:2,r:8}],
+  cues:["Sit on a high chair or bed edge.","Stand up slowly, knees can move forward over the toes.","Sit back down over 3 seconds."],
+  why:"The gentlest way to load the knees through a bend.",avoid:"Use your hands on your thighs if needed.",alt:null},
+ wallpush:{name:"Wall Push-Up + Plus",area:"Shoulders & chest",side:false,dose:[{s:1,r:5},{s:1,r:8},{s:2,r:8},{s:2,r:10}],
+  cues:["Hands on a wall at chest height, slightly wider than shoulders.","Elbows at about 45° from your body, not flared.","Lower your chest toward the wall, then press away.","At the top, push a little further so the shoulder blades spread (the 'plus')."],
+  why:"Wall push-ups load the shoulder at a small fraction of bodyweight. The 'plus' trains the serratus anterior, which protects the shoulder in every hand-supported breaking move.",
+  avoid:"If pressing hurts, do just the plus part (wall scap push-ups).",alt:"wallScap"},
+ wallScap:{name:"Wall Scap Push-Ups",area:"Shoulders",side:false,dose:[{s:1,r:6},{s:1,r:8},{s:1,r:10},{s:2,r:10}],
+  cues:["Hands on wall, arms straight.","Let your shoulder blades come together, then push them apart.","Arms stay straight the whole time."],
+  why:"Trains shoulder blade control with no elbow bending.",avoid:"Keep it small and smooth.",alt:null},
+ toprock:{name:"Toprock: Basic Step",area:"Breaking",side:false,tag:"Break",dose:[{s:1,t:45},{s:1,t:60},{s:2,t:60},{s:2,t:75}],
+  cues:["Put on a track around 100–110 BPM.","Step one foot across in front of the other, then step back to open.","Swap sides on the beat. Arms swing naturally, chest open.","Keep knees soft and stay light; no jumping."],
+  why:"Toprock is the standing foundation of breaking. It builds rhythm and coordination with low impact, so it's ideal for day one.",
+  avoid:"If knees or back are sore, use step-touch grooves.",alt:"stepTouch"},
+ stepTouch:{name:"Step-Touch Groove",area:"Breaking",side:false,tag:"Break",dose:[{s:1,t:45},{s:1,t:60},{s:1,t:60},{s:1,t:75}],
+  cues:["Step side to side to the beat.","Add a small bounce in the knees and loose arms."],
+  why:"Keeps the rhythm work going with minimal joint stress.",avoid:"None for most people.",alt:null},
+
+ /* COOLDOWN */
+ childpose:{name:"Wide Child's Pose (supported)",area:"Spine & shoulders",side:false,dose:[{s:1,t:30},{s:1,t:40},{s:1,t:45},{s:1,t:60}],
+  cues:["Knees wide, big toes together, a pillow under your chest.","Walk your hands forward and let your chest sink gently.","Breathe slowly into your back."],
+  why:"A supported child's pose gives a gentle stretch to the lats and back muscles that tighten after shoulder work.",
+  avoid:"If bending forward bothers your back, do crocodile breathing instead.",alt:"croc"},
+ croc:{name:"Crocodile Breathing",area:"Spine",side:false,dose:[{s:1,t:45},{s:1,t:60},{s:1,t:60},{s:1,t:90}],
+  cues:["Lie face down, forehead on your stacked hands.","Breathe in through your nose so your lower back rises.","Breathe out slowly. Let everything relax."],
+  why:"Lying face down keeps the spine neutral while slow breathing relaxes the back muscles.",avoid:"None for most people.",alt:null},
+ breath9090:{name:"90/90 Legs-Up Breathing",area:"Spine",side:false,dose:[{s:1,t:60},{s:1,t:60},{s:1,t:90},{s:1,t:90}],
+  cues:["Lie on your back with calves resting on a chair or sofa.","Hands on your belly. Breathe in for 4, out for 6.","Let your lower back settle into the floor."],
+  why:"This position takes load off the lower back and slow breathing calms the nervous system, which helps sleep.",
+  avoid:"None for most people.",alt:"croc"},
+
+ /* SKILL DRILLS */
+ kickTap:{name:"Kick-Out Taps (hands on bench)",area:"Footwork",side:true,tag:"Break",dose:[{s:1,r:6},{s:1,r:8},{s:2,r:8},{s:2,r:10}],
+  cues:["Squat down with hands on a low bench or step behind you.","Slide one foot out in front, tap, and bring it back.","Keep most weight in your feet, not your hands."],
+  why:"Kick-outs are a basic footwork move. The bench keeps the wrists and shoulders out of a full crab position.",
+  avoid:"Use standing kick-outs if your wrists hurt.",alt:"standKick"},
+ standKick:{name:"Standing Kick-Outs",area:"Footwork",side:true,tag:"Break",dose:[{s:1,r:8},{s:1,r:10},{s:1,r:12},{s:1,r:12}],
+  cues:["Hold a chair, small bend in the standing knee.","Kick one foot forward low and quick, then bring it back."],
+  why:"Learns the footwork rhythm with no hand support.",avoid:"Keep kicks low.",alt:null},
+ frogLean:{name:"Frog Stand Lean (toes down)",area:"Freezes",side:false,tag:"Break",dose:[{s:1,t:10},{s:2,t:10},{s:2,t:15},{s:3,t:15}],
+  cues:["Squat with hands flat on the floor, fingers spread, shoulder-width.","Press knees into the backs of your upper arms.","Lean forward slightly so a little weight moves into your hands. Toes stay on the floor.","Look slightly ahead. Put a pillow in front of your head."],
+  why:"The frog stand is the first freeze in breaking. Leaning with toes down teaches the balance while you control how much weight your wrists and shoulders take.",
+  avoid:"If wrists or shoulders hurt, do a supported deep squat hold.",alt:"squatHold"},
+ squatHold:{name:"Supported Deep Squat Hold",area:"Hips & knees",side:false,tag:"KOT",dose:[{s:1,t:20},{s:1,t:30},{s:2,t:30},{s:2,t:40}],
+  cues:["Hold a door frame or table.","Sit down into a squat as deep as is comfortable, heels down if you can.","Let knees go forward over your toes. Breathe."],
+  why:"Builds the deep hip and knee position that every freeze and footwork move starts from.",avoid:"Put a book under your heels if they lift.",alt:null},
+ turtleLean:{name:"Turtle Freeze Prep (elbow shelf)",area:"Freezes",side:false,tag:"Break",dose:[{s:1,t:8},{s:2,t:8},{s:2,t:12},{s:3,t:12}],
+  cues:["Kneel, place hands flat, elbows bent and tucked into your hips/belly to make a shelf.","Lean forward onto the shelf with your knees still down.","Lift one knee slightly, then the other, only if comfortable.","Keep elbows stacked over wrists."],
+  why:"The turtle freeze balances the body on bent elbows close to the core. Building it from the knees keeps the shoulder in a strong position and the back neutral.",
+  avoid:"If your shoulder or wrist complains, go back to the frog lean.",alt:"frogLean"},
+ sixWalk:{name:"Six-Step Walk-Through (slow)",area:"Footwork",side:false,tag:"Break",dose:[{s:1,r:2},{s:1,r:3},{s:2,r:3},{s:2,r:4}],
+  cues:["Hands on a low step or sofa edge, not the floor.","Walk your feet slowly around in a circle: step, cross, step, kick out, step, cross.","Every count is slow and controlled. Rest between rounds."],
+  why:"The six-step is the classic footwork pattern. Doing it slowly with hands raised keeps load off the wrists and shoulders while you learn it.",
+  avoid:"Do kick-out taps if this is too much.",alt:"kickTap"},
+ babyLean:{name:"Baby Freeze Prep (side lean)",area:"Freezes",side:true,tag:"Break",dose:[{s:1,t:6},{s:2,t:6},{s:2,t:10},{s:3,t:10}],
+  cues:["Kneel, hands flat, put one elbow into the side of your belly.","Rest the side of your head on a pillow.","Shift weight onto the elbow and hands, feet still on the floor.","Breathe and keep the neck relaxed. Come down slowly."],
+  why:"The baby freeze is usually the first one-side freeze. Practising the lean with feet down teaches the shape without loading the neck or shoulder.",
+  avoid:"Return to the turtle prep if your neck or shoulder complains.",alt:"turtleLean"},
+ chairLean:{name:"Chair Freeze Prep (seated shape)",area:"Freezes",side:true,tag:"Break",dose:[{s:1,t:6},{s:1,t:8},{s:2,t:8},{s:2,t:10}],
+  cues:["Sit on the floor, place one hand behind you, fingers pointing away.","Bend that elbow into your lower back as a support.","Lift your hips slightly into the shape, feet stay on the floor."],
+  why:"Chair freeze needs strong, open shoulders. This lets you rehearse the support position at a low load.",
+  avoid:"Skip if it pinches the front of the shoulder; use baby freeze prep.",alt:"babyLean"},
+
+ /* MEDITATION (breath: seconds for in, hold, out, hold) */
+ boxBreath:{name:"Box Breathing",area:"Mind",side:false,tag:"Mind",breath:[4,4,4,4],dose:[{s:1,t:60},{s:1,t:90},{s:1,t:120},{s:1,t:180}],
+  cues:["Sit tall on a cushion or chair, or lie down if your back prefers it.","Follow the pacer: breathe in 4, hold 4, out 4, hold 4.","Breathe through your nose, into your belly and lower ribs.","If the holds feel stressful, shorten them."],
+  why:"Slow, paced breathing calms the nervous system and lowers muscle guarding, which often makes a sore back or shoulder feel less tense. Box breathing is a simple, widely used way to start.",
+  avoid:"Don't strain on the holds. Use relaxed breathing if you feel light-headed.",alt:"easyBreath"},
+ easyBreath:{name:"Relaxed 4–6 Breathing",area:"Mind",side:false,tag:"Mind",breath:[4,0,6,0],dose:[{s:1,t:60},{s:1,t:90},{s:1,t:120},{s:1,t:150}],
+  cues:["Get comfortable, eyes closed or soft.","Breathe in for 4, out slowly for 6. No holds."],
+  why:"A longer out-breath than in-breath is one of the most reliable ways to relax quickly.",avoid:"None for most people.",alt:null},
+ bodyScan:{name:"Body Scan",area:"Mind",side:false,tag:"Mind",breath:[4,0,6,0],dose:[{s:1,t:120},{s:1,t:180},{s:1,t:240},{s:1,t:300}],
+  cues:["Lie on your back with calves on a chair, or knees bent.","Move your attention slowly from your toes up to your head.","At each area, notice any tension, breathe out, and let it soften.","Spend a little longer on your lower back and shoulders."],
+  why:"Body scans build awareness of where you hold tension. That helps you notice early warning signs in your back and shoulder during training.",
+  avoid:"If lying flat is uncomfortable, do it seated.",alt:"easyBreath"},
+ intention:{name:"Morning Intention Breath",area:"Mind",side:false,tag:"Mind",breath:[4,2,6,0],dose:[{s:1,t:45},{s:1,t:60},{s:1,t:60},{s:1,t:90}],
+  cues:["Stand or sit tall. Breathe with the pacer.","Pick one focus for the day, e.g. 'move smooth' or 'protect my back'.","Repeat it to yourself on each out-breath."],
+  why:"A short, focused breathing start makes the routine easier to stick to and sets a calm tone before you move.",avoid:"None for most people.",alt:"easyBreath"},
+ gratitude:{name:"Wind-Down Reflection",area:"Mind",side:false,tag:"Mind",breath:[4,0,6,0],dose:[{s:1,t:90},{s:1,t:120},{s:1,t:150},{s:1,t:180}],
+  cues:["Lie or sit comfortably. Breathe in 4, out 6.","Think of one thing your body did well today.","Think of one thing you're looking forward to tomorrow."],
+  why:"Ending the day with slow breathing and a positive reflection helps you switch off and sleep, and sleep is when you recover and adapt.",avoid:"None for most people.",alt:null},
+
+ /* STRETCHING */
+ hamstring:{name:"Supine Hamstring Stretch (strap)",area:"Hamstrings",side:true,tag:"Stretch",dose:[{s:1,t:20},{s:1,t:30},{s:1,t:40},{s:2,t:40}],
+  cues:["Lie on your back, other knee bent with foot on the floor.","Loop a towel or belt around one foot and raise the straight leg.","Stop at a gentle stretch behind the thigh. Keep your lower back on the floor."],
+  why:"Lying down protects the back. Standing toe-touches bend the spine under load, which this avoids.",
+  avoid:"Bend the knee a little if you feel it behind the knee or down the leg.",alt:"hamSeated"},
+ hamSeated:{name:"Seated Hamstring Stretch (chair)",area:"Hamstrings",side:true,tag:"Stretch",dose:[{s:1,t:20},{s:1,t:30},{s:1,t:30},{s:1,t:40}],
+  cues:["Sit on a chair edge, one leg straight with the heel down.","Hinge forward from the hips with a long, straight back."],
+  why:"An easier hamstring stretch that keeps the spine neutral.",avoid:"Don't round your back to reach further.",alt:null},
+ figure4:{name:"Figure-4 Glute Stretch (lying)",area:"Hips",side:true,tag:"Stretch",dose:[{s:1,t:20},{s:1,t:30},{s:1,t:40},{s:2,t:40}],
+  cues:["Lie on your back, knees bent.","Cross one ankle over the other knee.","Gently draw the bottom leg toward you until the outer hip of the crossed leg stretches."],
+  why:"Opens the deep hip rotators, which often feel tight with a stiff lower back, and prepares the hips for floorwork.",
+  avoid:"If your knee complains, do the seated version on a chair.",alt:"figure4Chair"},
+ figure4Chair:{name:"Seated Figure-4 (chair)",area:"Hips",side:true,tag:"Stretch",dose:[{s:1,t:20},{s:1,t:30},{s:1,t:30},{s:1,t:40}],
+  cues:["Sit tall, cross one ankle over the other knee.","Lean forward slightly with a straight back."],
+  why:"The same hip stretch with less knee bend.",avoid:"Keep it gentle.",alt:null},
+ quadSide:{name:"Side-Lying Quad Stretch",area:"Quads & hip flexors",side:true,tag:"Stretch",dose:[{s:1,t:20},{s:1,t:30},{s:1,t:30},{s:1,t:40}],
+  cues:["Lie on your side, head on your arm.","Hold your top ankle (or use a strap) and bring the heel toward your glute.","Tuck your tailbone so your back doesn't arch."],
+  why:"Lying on your side lets you stretch the quads without balancing or arching the lower back.",avoid:"Use a strap if you can't reach comfortably.",alt:null},
+ adductor:{name:"Adductor Rock-Backs",area:"Inner thighs",side:true,tag:"Stretch",dose:[{s:1,r:6},{s:1,r:8},{s:1,r:10},{s:2,r:10}],
+  cues:["On hands and knees, straighten one leg out to the side, foot flat.","Slowly rock your hips back toward your heel, then forward.","Keep your back flat and move in a pain-free range."],
+  why:"Mobile inner thighs are needed for flares and windmill leg swings. Rocking moves the hip actively, which suits modern mobility practice.",
+  avoid:"If kneeling hurts, do a seated butterfly stretch.",alt:"butterfly"},
+ butterfly:{name:"Supported Butterfly Stretch",area:"Inner thighs",side:false,tag:"Stretch",dose:[{s:1,t:30},{s:1,t:40},{s:1,t:45},{s:1,t:60}],
+  cues:["Sit against a wall, soles of the feet together.","Let your knees fall out. Put cushions under them if needed."],
+  why:"A relaxed inner-thigh stretch with your back supported.",avoid:"Don't push the knees down.",alt:null},
+ threadNeedle:{name:"Thread the Needle",area:"Upper back",side:true,tag:"Stretch",dose:[{s:1,r:5},{s:1,r:6},{s:1,r:8},{s:2,r:8}],
+  cues:["On hands and knees.","Slide one arm under your body along the floor, resting the shoulder and side of the head down.","Return and reach that arm up to open the chest only if comfortable."],
+  why:"Rotation through the upper back, not the lower back, takes pressure off both the lumbar spine and the shoulder.",
+  avoid:"Skip the upward reach if your shoulder pinches.",alt:"openBook"},
+ openBook:{name:"Open Book (side-lying)",area:"Upper back",side:true,tag:"Stretch",dose:[{s:1,r:5},{s:1,r:6},{s:1,r:8},{s:1,r:8}],
+  cues:["Lie on your side, knees bent to 90°, arms straight out in front.","Open the top arm across to the other side, following it with your eyes.","Keep the knees together. Go only as far as is comfortable."],
+  why:"A fully supported upper-back rotation. It's a standard physio drill.",avoid:"Use a pillow under your head.",alt:null},
+ pecDoor:{name:"Low Doorway Chest Stretch",area:"Chest & shoulders",side:true,tag:"Stretch",dose:[{s:1,t:20},{s:1,t:25},{s:1,t:30},{s:2,t:30}],
+  cues:["Forearm on a door frame with the elbow below shoulder height.","Step through gently until the chest stretches.","Keep the shoulder blade back and down, not rolled forward."],
+  why:"A tight chest pulls the shoulder forward. Keeping the elbow low avoids the impingement position.",
+  avoid:"Lower the elbow further, or skip it, if the front of the shoulder pinches.",alt:null},
+ calfWall:{name:"Wall Calf Stretch",area:"Calves",side:true,tag:"Stretch",dose:[{s:1,t:20},{s:1,t:30},{s:1,t:30},{s:1,t:40}],
+  cues:["Hands on a wall, one leg back, heel down.","Lean forward until the calf stretches.","Then bend the back knee slightly for the lower calf."],
+  why:"Flexible calves let the knee travel over the toes, which supports the knees-over-toes work.",avoid:"None for most people.",alt:null},
+ neckSide:{name:"Gentle Neck Side Stretch",area:"Neck",side:true,tag:"Stretch",dose:[{s:1,t:15},{s:1,t:20},{s:1,t:20},{s:1,t:30}],
+  cues:["Sit tall, shoulders relaxed.","Tilt one ear toward the shoulder. Don't pull with your hand.","Breathe slowly."],
+  why:"Upper traps tighten with shoulder problems. A light stretch helps them relax.",avoid:"Stop if you get tingling down the arm.",alt:null},
+
+ /* GOAL DRILLS */
+ hollowTuck:{name:"Tuck Hollow Hold",area:"Core",side:false,tag:"Goal",dose:[{s:1,t:10},{s:2,t:10},{s:2,t:15},{s:3,t:15}],
+  cues:["On your back, lower back pressed down, knees tucked toward the chest.","Lift your head and shoulders slightly, arms reaching to the knees.","Hold and breathe. Lower before your back lifts."],
+  why:"The hollow shape is the body position of windmills and flares. The tuck version is the safe beginner level.",
+  avoid:"Go back to dead bugs if your back arches.",alt:"deadbug"},
+ inclinePlank:{name:"Incline Plank (hands on bench)",area:"Shoulders & core",side:false,tag:"Goal",dose:[{s:1,t:15},{s:1,t:20},{s:2,t:20},{s:2,t:30}],
+  cues:["Hands on a sturdy bench or sofa arm, under your shoulders.","Body in a straight line, light brace, glutes on.","Push the bench away so your shoulder blades spread."],
+  why:"Raising the hands reduces the load on the shoulder while building the straight-arm support that every power move needs.",
+  avoid:"Use a higher surface or a wall if your shoulder complains.",alt:"wallScap"},
+ inclinePush:{name:"Incline Push-Up (bench)",area:"Shoulders & chest",side:false,tag:"Goal",dose:[{s:1,r:5},{s:1,r:6},{s:2,r:6},{s:2,r:8}],
+  cues:["Hands on a bench, elbows about 45° from the body.","Lower your chest to the edge under control, then press up and add the 'plus'.","Use a higher surface to make it easier."],
+  why:"The next step after wall push-ups. Small steps in height let the shoulder adapt slowly.",
+  avoid:"Go back to wall push-ups if anything pinches.",alt:"wallpush"},
+ legCircle:{name:"Lying Leg Circles (small)",area:"Hips & core",side:true,tag:"Goal",dose:[{s:1,r:4},{s:1,r:5},{s:2,r:5},{s:2,r:6}],
+  cues:["On your back, one knee bent, lower back gently pressed down.","Lift the other leg and draw small circles with the foot.","Keep your hips and back still. Switch direction halfway."],
+  why:"Windmills and flares come from circling the legs while the trunk stays stable. This teaches that control with no load on the arms.",
+  avoid:"Make the circles smaller, or bend the leg, if your back lifts.",alt:"heelSlide"},
+ backRock:{name:"Back Rocks (upper back, on mat)",area:"Windmill shape",side:false,tag:"Goal",dose:[{s:1,r:4},{s:1,r:6},{s:2,r:6},{s:2,r:8}],
+  cues:["On a thick mat or carpet, lie on your upper back, knees tucked.","Rock gently from one shoulder blade across to the other.","Chin tucked. Stay on the upper back, never on the neck or lower back."],
+  why:"Windmills roll across the upper back. Learning the rock in a tuck on padding gets the back used to it gently.",
+  avoid:"Skip this on a flare-up day or if your shoulder or back is sore. Use leg circles instead.",alt:"legCircle"},
+ babyRoll:{name:"Baby Freeze Roll-Through",area:"Windmill shape",side:false,tag:"Goal",dose:[{s:1,r:2},{s:1,r:3},{s:2,r:3},{s:2,r:4}],
+  cues:["Start in your baby freeze prep with feet on the floor.","Tuck your chin and roll slowly onto your upper back.","Roll across to the other shoulder and come up. Slow and padded."],
+  why:"This joins the freeze to the back rock, which is the first real windmill pattern (a 'baby mill').",
+  avoid:"Go back to back rocks if you feel any neck or shoulder strain.",alt:"backRock"},
+ millDrill:{name:"Assisted Windmill (knees bent)",area:"Windmill",side:false,tag:"Goal",dose:[{s:1,r:2},{s:2,r:2},{s:2,r:3},{s:3,r:3}],
+  cues:["Use a thick mat and a beanie or hoodie on your head-side shoulder.","From the baby freeze, roll across the back while swinging the legs wide.","Keep the knees bent at first and use your hands to help you round.","Stop the set when the rotation gets sloppy."],
+  why:"Windmills are built one smooth rotation at a time. Bent knees shorten the levers, so your back and shoulders take far less load.",
+  avoid:"Only once the earlier stages feel easy and pain-free. Use roll-throughs on any sore day.",alt:"babyRoll"},
+ straddleLift:{name:"Seated Straddle Leg Lifts",area:"Hips & core",side:true,tag:"Goal",dose:[{s:1,r:4},{s:1,r:5},{s:2,r:5},{s:2,r:6}],
+  cues:["Sit on a cushion, legs wide in a comfortable straddle, hands beside you.","Lift one heel just off the floor, hold 2 seconds, lower."],
+  why:"Flares need wide, active hips. Lifting the leg in a straddle builds strength at the end of your range instead of just stretching it.",
+  avoid:"Bend your knees slightly or sit higher if your back rounds.",alt:"butterfly"},
+ benchCircle:{name:"Bench Hand Walk-Arounds",area:"Flare prep",side:false,tag:"Goal",dose:[{s:1,r:1},{s:1,r:2},{s:2,r:2},{s:2,r:3}],
+  cues:["Incline plank with hands on a bench.","Walk your feet in a slow circle around the bench, one small step at a time.","Keep your shoulders over your hands and the brace on."],
+  why:"This teaches the weight shift from hand to hand that flares and air flares need, at a reduced load.",
+  avoid:"Go back to incline planks if your shoulder complains.",alt:"inclinePlank"},
+ flareSwing:{name:"Flare Leg Swings (hands on bench)",area:"Flare",side:false,tag:"Goal",dose:[{s:1,r:3},{s:1,r:4},{s:2,r:4},{s:2,r:5}],
+  cues:["Hands on a low bench, hips up.","Swing one leg wide under and around while you shift weight between hands.","Small range at first. Rest whenever your wrists tire."],
+  why:"Learn the circling legs of a flare with the hands raised, before you take full weight on the floor.",
+  avoid:"Only after walk-arounds feel easy. Stop if any wrist or shoulder pain.",alt:"benchCircle"},
+ tripod:{name:"Frog Stand Lift (feet up 1–3 s)",area:"Air flare prep",side:false,tag:"Goal",dose:[{s:2,t:3},{s:3,t:3},{s:3,t:5},{s:4,t:5}],
+  cues:["From your frog stand lean, shift forward until your feet float.","Hold 1–3 seconds, then step down softly.","A pillow in front of your face. Elbows stay bent."],
+  why:"Full bodyweight balance on the hands is the gate to air flares. Short, frequent holds let the wrists and shoulders adapt.",
+  avoid:"Go back to the toes-down lean if your shoulder or wrists complain.",alt:"frogLean"},
+ turtleWalk:{name:"Turtle Hand Shifts",area:"Air flare prep",side:false,tag:"Goal",dose:[{s:1,r:2},{s:1,r:3},{s:2,r:3},{s:2,r:4}],
+  cues:["In turtle freeze prep with knees light on the floor.","Shift your weight to one hand, lift the other an inch, place it back.","Then repeat on the other side. Smooth and controlled."],
+  why:"Air flares travel from hand to hand. Turtle shifts build that one-arm loading slowly, with the elbows close to the body.",
+  avoid:"Only once your shoulder has been pain-free for several weeks.",alt:"turtleLean"},
+ airDrill:{name:"Air Flare Kick-Up Drill (wall)",area:"Air flare",side:false,tag:"Goal",dose:[{s:1,r:2},{s:1,r:3},{s:2,r:3},{s:2,r:4}],
+  cues:["Hands on the floor near a wall, fingers turned out slightly.","Kick one leg up and over in an arc and land it softly, turning on your hands.","Small arcs first. Mat underneath. Quality over height."],
+  why:"This is the entry drill for the air flare's lift and twist. It uses momentum carefully, without full rotations.",
+  avoid:"Very demanding on the shoulder. Only start this stage once a physio or coach is happy with your shoulder.",alt:"turtleWalk"},
+
+ /* BODYWEIGHT: PULL-UP BAR */
+ feetHang:{name:"Feet-Supported Hang",area:"Pull-up bar",side:false,tag:"Bar",dose:[{s:1,t:10},{s:2,t:10},{s:2,t:15},{s:2,t:20}],
+  cues:["Set a chair or step under the bar. Hold the bar with hands shoulder-width apart, palms forward.","Keep your feet on the step and bend your knees to take only part of your weight.","Let your shoulders lift gently toward your ears, then stay relaxed. Breathe.","Step up and let go if you feel any pinch."],
+  why:"Hanging gently opens up the shoulder and decompresses the spine. Keeping your feet down lets you control the load, which suits a sensitive shoulder.",
+  avoid:"With a painful shoulder, use the door-frame lean instead. Don't drop into a full hang yet.",alt:"doorHang"},
+ doorHang:{name:"Door-Frame Lat Lean",area:"Pull-up bar",side:false,tag:"Bar",dose:[{s:1,t:15},{s:1,t:20},{s:1,t:25},{s:1,t:30}],
+  cues:["Hold a door frame at chest height with both hands.","Sit your hips back so your arms straighten and your back lengthens.","Keep it gentle and breathe."],
+  why:"A similar stretch for the lats and spine to a hang, with almost no load on the shoulder.",avoid:"None for most people.",alt:null},
+ scapPull:{name:"Scap Pulls (feet assisted)",area:"Pull-up bar",side:false,tag:"Bar",dose:[{s:1,r:5},{s:1,r:6},{s:2,r:6},{s:2,r:8}],
+  cues:["Feet-supported hang position, arms straight.","Without bending your elbows, pull your shoulder blades down and slightly back so your body rises an inch.","Lower slowly. Use your legs as much as you need."],
+  why:"Scap pulls teach your lower traps and lats to set the shoulder before you pull. They're the first step to a safe pull-up.",
+  avoid:"Swap to seated shoulder blade squeezes if the shoulder complains.",alt:"scapSqueeze"},
+ chinNeg:{name:"Assisted Chin-Up Negatives",area:"Pull-up bar",side:false,tag:"Bar",dose:[{s:1,r:2},{s:1,r:3},{s:2,r:3},{s:2,r:4}],
+  cues:["Stand on a chair with your chin over the bar, palms facing you.","Lower yourself over 3–5 seconds, keeping your feet near the chair to help.","Step back up. Don't jump into the top position."],
+  why:"Lowering (eccentric) work builds pulling strength faster than you could pull yourself up, and an underhand grip is usually kinder to the shoulder.",
+  avoid:"Only after scap pulls feel easy. Swap back if there's any pain.",alt:"scapPull"},
+ tuckRaise:{name:"Hanging Knee Tucks (feet assisted)",area:"Pull-up bar",side:false,tag:"Bar",dose:[{s:1,r:4},{s:1,r:5},{s:2,r:5},{s:2,r:6}],
+  cues:["Hang with active shoulders: shoulder blades slightly down.","Lift your knees toward your chest a little, curling your pelvis up.","Lower slowly. No swinging."],
+  why:"This builds the compression strength used in L-sits and power moves while the spine hangs long.",
+  avoid:"Do dead bugs instead if hanging is too much for your shoulder.",alt:"deadbug"},
+ pullUp:{name:"Full Pull-Up / Chin-Up",area:"Pull-up bar",side:false,tag:"Bar",dose:[{s:1,r:1},{s:2,r:1},{s:2,r:2},{s:3,r:2}],
+  cues:["Start from a still, active hang.","Pull your chest toward the bar, elbows down toward your ribs.","Lower slowly over 3 seconds. Stop the set before your form breaks."],
+  why:"The goal. You get there after weeks of negatives and scap work.",
+  avoid:"Use negatives on any day the shoulder check-in is 3 or more.",alt:"chinNeg"},
+
+ /* BODYWEIGHT: PARALLETTES */
+ pSupport:{name:"Parallette Support (feet down)",area:"Parallettes",side:false,tag:"Bars",dose:[{s:1,t:10},{s:2,t:10},{s:2,t:15},{s:3,t:15}],
+  cues:["Sit between the parallettes, hands on the grips.","Press down to straighten your arms and lift your hips. Keep your heels on the floor.","Push your shoulders down away from your ears (depression).","Lower before your shoulders creep up."],
+  why:"Straight-arm support with neutral wrists, which parallettes give you, is the base for L-sits and freezes. Feet down keeps the load low.",
+  avoid:"If the shoulder pinches, do incline planks instead.",alt:"inclinePlank"},
+ pPush:{name:"Parallette Knee Push-Up",area:"Parallettes",side:false,tag:"Bars",dose:[{s:1,r:4},{s:1,r:6},{s:2,r:6},{s:2,r:8}],
+  cues:["Grip the parallettes, knees on a cushion, body straight from knees to head.","Lower until your chest is level with your hands, elbows about 45° from the body.","Press up and add the 'plus' at the top."],
+  why:"The neutral grip is kinder to the wrists and shoulders than flat hands. From the knees it's the step after incline push-ups.",
+  avoid:"Go back to incline push-ups if anything pinches.",alt:"inclinePush"},
+ pTuckPrep:{name:"L-Sit Prep: Hip Lifts",area:"Parallettes",side:false,tag:"Bars",dose:[{s:1,r:4},{s:1,r:5},{s:2,r:5},{s:2,r:6}],
+  cues:["Sit between the parallettes, knees bent, feet flat.","Press down to lift your hips, then lift one foot an inch. Hold 2 s, swap feet.","Keep your shoulders pushed down."],
+  why:"This teaches the press-down-and-compress pattern of the L-sit while your feet stay ready to help.",
+  avoid:"Go back to the feet-down support if this is too much.",alt:"pSupport"},
+ pTuck:{name:"Parallette Tuck L-Sit",area:"Parallettes",side:false,tag:"Bars",dose:[{s:2,t:3},{s:3,t:5},{s:3,t:8},{s:4,t:10}],
+  cues:["Press up, then lift both feet with your knees tucked to your chest.","Arms straight, shoulders down, chest slightly forward.","Short holds. Rest well between them."],
+  why:"The tuck L-sit is the classic bodyweight core and shoulder strength hold. It's also used in power-move entries.",
+  avoid:"Only after hip lifts feel easy.",alt:"pTuckPrep"},
+ pFrog:{name:"Parallette Frog Stand",area:"Parallettes",side:false,tag:"Bars",dose:[{s:1,t:5},{s:2,t:5},{s:2,t:8},{s:3,t:10}],
+  cues:["Squat between the parallettes, knees on the backs of your upper arms.","Lean forward until your toes lighten. Lift them only if it's easy.","Neutral wrists, elbows bent, pillow in front."],
+  why:"Parallettes take the wrists out of full extension, so frog stands are friendlier here than on the floor.",
+  avoid:"Go back to the floor lean with toes down if your shoulder complains.",alt:"frogLean"},
+
+ /* BODYWEIGHT: NO EQUIPMENT */
+ bridge:{name:"Glute Bridge",area:"Glutes & back",side:false,tag:"BW",dose:[{s:1,r:8},{s:1,r:10},{s:2,r:10},{s:2,r:12}],
+  cues:["On your back, knees bent, feet hip-width.","Brace lightly and push through your heels to lift your hips. Squeeze the glutes.","Stop when knees, hips and shoulders line up. Don't arch your lower back."],
+  why:"Strong glutes take strain off the lower back. Bridges are a standard part of back rehab programmes.",
+  avoid:"Make the lift smaller if you feel it in your lower back.",alt:"braceBreath"},
+ boxSquat:{name:"Box Squat (to chair)",area:"Legs",side:false,tag:"BW",dose:[{s:1,r:6},{s:1,r:8},{s:2,r:8},{s:2,r:10}],
+  cues:["Stand in front of a chair, feet shoulder-width.","Sit back and down until you lightly touch the chair, knees free to travel forward.","Stand up tall without rocking."],
+  why:"A controlled squat to a target keeps the depth safe while you build leg strength.",avoid:"Use a higher seat if your knees or back complain.",alt:"sitStand"},
+ kneePush:{name:"Knee Push-Up (floor)",area:"Shoulders & chest",side:false,tag:"BW",dose:[{s:1,r:4},{s:1,r:6},{s:2,r:6},{s:2,r:8}],
+  cues:["Hands under shoulders, fingers spread, knees on a cushion.","Lower in a straight line, elbows at 45°.","Press up and spread your shoulder blades at the top."],
+  why:"The floor version comes after incline push-ups. Use parallettes if flat hands hurt your wrists.",avoid:"Go back to incline push-ups if anything pinches.",alt:"inclinePush"},
+ kneePlank:{name:"Plank from Knees",area:"Core",side:false,tag:"BW",dose:[{s:1,t:15},{s:1,t:20},{s:2,t:20},{s:2,t:30}],
+  cues:["Forearms under shoulders, knees down, body straight from knees to head.","Brace lightly, push the floor away, squeeze your glutes."],
+  why:"A beginner front plank. It builds the core endurance that protects the back.",avoid:"Use an incline plank if your shoulder complains.",alt:"inclinePlank"},
+ stepUp:{name:"Low Step-Ups (knee forward)",area:"Knees & legs",side:true,tag:"KOT",dose:[{s:1,r:5},{s:1,r:6},{s:2,r:6},{s:2,r:8}],
+  cues:["Use a low step, holding a wall for balance.","Place one foot on the step and let the knee travel over the toes as you step up.","Lower the other foot down slowly."],
+  why:"A knees-over-toes friendly way to build single-leg strength, with a range you can control.",avoid:"Use a lower step if the knee complains.",alt:"sitStand"},
+
+ /* ANIMAL MOVEMENT */
+ beastBrace:{name:"Tabletop Brace (knees down)",area:"Animal",side:false,tag:"Animal",dose:[{s:1,t:15},{s:1,t:20},{s:2,t:20},{s:2,t:25}],
+  cues:["On hands and knees, hands under shoulders, knees under hips, toes tucked.","Brace lightly and push the floor away.","Press your knees down hard without moving them. Feel your core switch on."],
+  why:"The tabletop is the base position of animal-style training. Learning to brace here prepares you for the beast hold without loading your wrists or shoulders too much.",
+  avoid:"Make fists or use parallettes if your wrists ache.",alt:"braceBreath"},
+ beastHold:{name:"Beast Hold (knees hover)",area:"Animal",side:false,tag:"Animal",dose:[{s:1,t:8},{s:2,t:8},{s:2,t:12},{s:3,t:15}],
+  cues:["From the tabletop, lift your knees one inch off the floor.","Back flat like a table, hips level with your shoulders.","Breathe. Put your knees down before your back sags."],
+  why:"The beast hold is the foundation of animal flow. It trains your core, shoulders and quads together while your spine stays neutral.",
+  avoid:"Go back to the tabletop brace if your back sags or your shoulder complains.",alt:"beastBrace"},
+ tabletopTaps:{name:"Tabletop Shoulder Taps",area:"Animal",side:true,tag:"Animal",dose:[{s:1,r:4},{s:1,r:6},{s:2,r:6},{s:2,r:8}],
+  cues:["Tabletop position, knees down, light brace.","Lift one hand and tap the opposite shoulder, then place it back.","Keep your hips still. Don't rock side to side."],
+  why:"Taking weight onto one arm builds the shoulder stability that crawling and breaking need, at a low load.",
+  avoid:"Tap your chest instead of your shoulder to make the reach smaller.",alt:"beastBrace"},
+ bearCrawl:{name:"Bear Crawl (small steps)",area:"Animal",side:false,tag:"Animal",dose:[{s:1,t:15},{s:1,t:20},{s:2,t:20},{s:2,t:30}],
+  cues:["Beast position with knees hovering.","Crawl forward with small steps, moving the opposite hand and foot together.","Crawl back again. Keep your hips low and your back flat. Slow beats fast."],
+  why:"Crawling is one of the best whole-body movements for coordination, shoulder stability and core control, and it's very low impact.",
+  avoid:"Go back to the beast hold if your back sags or your shoulder or wrists complain.",alt:"beastHold"},
+ bearLateral:{name:"Lateral Bear Steps",area:"Animal",side:false,tag:"Animal",dose:[{s:1,r:4},{s:1,r:6},{s:2,r:6},{s:2,r:8}],
+  cues:["Beast position.","Step your hand and foot out to one side together, then follow with the other pair.","Take 3 steps one way, then 3 back. That's 1 rep."],
+  why:"Moving sideways challenges the shoulders and hips in a new direction and builds coordination for footwork.",
+  avoid:"Do tabletop shoulder taps if this is too much.",alt:"tabletopTaps"},
+ crabHold:{name:"Crab Hold (hips low)",area:"Animal",side:false,tag:"Animal",dose:[{s:1,t:8},{s:1,t:10},{s:2,t:12},{s:2,t:15}],
+  cues:["Sit with knees bent, hands behind you, fingers turned out to the sides.","Press through your hands and feet to lift your hips just off the floor.","Chest proud, shoulders down. Lower before the front of the shoulder pinches."],
+  why:"The crab position opens the chest and front of the shoulder and strengthens the glutes and triceps. It's used in animal flow and in footwork.",
+  avoid:"The crab puts the shoulder in extension. Swap to glute bridges on any sore-shoulder day.",alt:"bridge"},
+ apeShuffle:{name:"Ape Shuffle (supported)",area:"Animal",side:false,tag:"Animal",dose:[{s:1,r:3},{s:1,r:4},{s:2,r:4},{s:2,r:6}],
+  cues:["Sit into a deep squat with your hands on the floor, or on a low step, in front of you.","Shift your weight into your hands and hop or step your feet a little to one side.","Land softly in the squat. 3 shuffles each way is 1 rep."],
+  why:"The ape builds deep hip and knee mobility (knees over toes) with your hands taking some of the weight. It's a staple of animal movement.",
+  avoid:"Step instead of hopping, or do supported squat holds if your knees complain.",alt:"squatHold"},
+ frogRock:{name:"Frog Squat Rocks",area:"Animal",side:false,tag:"Animal",dose:[{s:1,r:6},{s:1,r:8},{s:2,r:8},{s:2,r:10}],
+  cues:["Deep squat, feet wide, hands on the floor between your feet.","Rock forward into your hands, then back into your heels.","Keep your chest up and your breathing slow."],
+  why:"This opens the hips, groin and ankles in the deep squat that floorwork lives in, with your hands for support.",
+  avoid:"Sit on a yoga block or book if the deep squat hurts your knees.",alt:"squatHold"},
+ kickThrough:{name:"Kick-Through (from tabletop)",area:"Animal",side:true,tag:"Animal",dose:[{s:1,r:3},{s:1,r:4},{s:2,r:4},{s:2,r:6}],
+  cues:["Tabletop, knees down.","Lift one hand and turn your hips, sliding the opposite leg through under you.","Sit lightly on your hip, then return. Move slowly."],
+  why:"The kick-through is the signature animal flow move. It trains rotation through the hips and upper back and one-arm support, all useful for breaking.",
+  avoid:"Keep the turn small if your back or shoulder complains, or do thread the needle.",alt:"threadNeedle"},
+ inchworm:{name:"Inchworm (knees soft)",area:"Animal",side:false,tag:"Animal",dose:[{s:1,r:3},{s:1,r:4},{s:2,r:4},{s:2,r:5}],
+  cues:["Stand, bend your knees and put your hands on the floor or a step.","Walk your hands forward to a high plank (or as far as is comfortable).","Walk your hands back and stand up slowly, rolling up through your hips."],
+  why:"A whole-body warm-up that combines a hamstring stretch, shoulder loading and core control.",
+  avoid:"Keep your knees well bent. Use a step for your hands if bending to the floor bothers your back.",alt:"inclinePlank"},
+ worldsGreatest:{name:"World's Greatest Stretch",area:"Animal",side:true,tag:"Animal",dose:[{s:1,r:3},{s:1,r:4},{s:2,r:4},{s:2,r:5}],
+  cues:["Step into a long lunge with your back knee down on a cushion, hands inside the front foot.","Drop your hips toward the floor.","Rotate, reaching the inside arm up to the ceiling, only as far as is comfortable. Return."],
+  why:"A single move that opens the hip flexors, groin, hamstrings and upper back. It's widely used as a dynamic warm-up.",
+  avoid:"Skip the arm reach if your shoulder pinches. Keep your back knee down.",alt:"standFlexor"},
+
+ /* MORE STRENGTH */
+ revLunge:{name:"Supported Reverse Lunge",area:"Legs",side:true,tag:"BW",dose:[{s:1,r:4},{s:1,r:6},{s:2,r:6},{s:2,r:8}],
+  cues:["Hold a chair or wall.","Step one foot back and lower slowly into a short lunge.","Push through the front foot to return. Torso tall."],
+  why:"Stepping back is gentler on the knees than stepping forward, and it builds single-leg strength.",avoid:"Go back to box squats if your knee complains.",alt:"boxSquat"},
+ wallSit:{name:"Wall Sit (high)",area:"Legs",side:false,tag:"BW",dose:[{s:1,t:15},{s:1,t:20},{s:2,t:20},{s:2,t:30}],
+  cues:["Back flat on a wall, slide down to a shallow sit.","Knees over your feet. Back and head against the wall.","Slide lower each week, as long as it's pain-free."],
+  why:"Isometric quad work strengthens the knees with no movement, and often eases knee pain.",avoid:"Stay higher if your knees complain.",alt:"sitStand"},
+ calfRaise:{name:"Calf Raises (holding wall)",area:"Calves",side:false,tag:"BW",dose:[{s:1,r:10},{s:1,r:12},{s:2,r:12},{s:2,r:15}],
+  cues:["Stand holding a wall, feet hip-width.","Rise onto the balls of your feet over 2 seconds, then lower over 3."],
+  why:"Strong calves protect the knees and ankles and power the bounce in toprock.",avoid:"None for most people.",alt:"seatedTib"},
+ proneY:{name:"Prone Y Raise (floor, thumbs up)",area:"Shoulders",side:false,tag:"BW",dose:[{s:1,r:5},{s:1,r:6},{s:2,r:6},{s:2,r:8}],
+  cues:["Lie face down, forehead on a towel, arms in a Y shape with thumbs up.","Lift your arms an inch by drawing your shoulder blades down and back.","Lower slowly. Keep your neck long and your lower back relaxed."],
+  why:"The prone Y is one of the best exercises for the lower traps. They hold the shoulder blade in a healthy position.",
+  avoid:"Bring your arms down to a T, or do scapular squeezes, if raising overhead pinches.",alt:"scapSqueeze"},
+
+ /* MORE FLEXIBILITY */
+ couchStretch:{name:"Couch Stretch (supported)",area:"Quads & hip flexors",side:true,tag:"Stretch",dose:[{s:1,t:20},{s:1,t:30},{s:1,t:40},{s:2,t:40}],
+  cues:["Kneel with your back knee on a cushion near a sofa, back shin up the sofa.","Put the front foot forward and your hands on the front knee.","Tuck your tailbone and squeeze the back glute. Stay as upright as is comfortable."],
+  why:"A deeper stretch for the quads and hip flexors, which get tight from sitting and pull on the lower back.",
+  avoid:"Move your knee further from the sofa, or use the side-lying quad stretch, if it's too intense.",alt:"quadSide"},
+ cossack:{name:"Supported Cossack Shift",area:"Inner thighs",side:true,tag:"Stretch",dose:[{s:1,r:4},{s:1,r:5},{s:2,r:5},{s:2,r:6}],
+  cues:["Wide stance, holding a door frame or chair.","Shift your weight to one side, bending that knee while the other leg stays straight.","Only go as deep as is comfortable. Knee tracks over your toes."],
+  why:"Builds strength and flexibility in the side-to-side range needed for flares and footwork.",avoid:"Do adductor rock-backs if your knee complains.",alt:"adductor"},
+ straddleReach:{name:"Seated Straddle Reach (long back)",area:"Hamstrings",side:false,tag:"Stretch",dose:[{s:1,t:20},{s:1,t:30},{s:1,t:40},{s:2,t:40}],
+  cues:["Sit on a cushion, legs wide.","Walk your hands forward, hinging from the hips with a long, straight back.","Stop at a mild stretch. Don't round to reach further."],
+  why:"Opens the hamstrings and inner thighs together, which is needed for straddle work and the flare.",avoid:"Sit higher and bend your knees slightly if your back rounds.",alt:"butterfly"},
+ latBench:{name:"Kneeling Lat Stretch (elbows on bench)",area:"Shoulders",side:false,tag:"Stretch",dose:[{s:1,t:20},{s:1,t:30},{s:1,t:30},{s:1,t:40}],
+  cues:["Kneel in front of a sofa or bench, elbows on it, palms together.","Sit your hips back and let your chest sink gently.","Stop before the shoulder pinches."],
+  why:"Tight lats limit overhead reach and pull the lower back into an arch. This stretches them with your elbows bent, which is gentler on the shoulder.",
+  avoid:"Use the door-frame lean if this pinches.",alt:"doorHang"},
+ wristStretch:{name:"Wrist Flexor & Extensor Stretch",area:"Wrists",side:true,tag:"Stretch",dose:[{s:1,t:15},{s:1,t:20},{s:1,t:20},{s:1,t:30}],
+  cues:["Arm straight in front, palm up. Gently pull the fingers down with the other hand.","Then turn the palm down and gently bend the wrist."],
+  why:"Supple forearms protect the wrists, which take a lot of load in crawling and freezes.",avoid:"Gentle only. No sharp stretch.",alt:null},
+};
+
+const MORNING=["intention","catcow","hip9090","hipflexor","tibraise","backwalk","kneewall","wallslide","birddog"];
+const EVENING=["wristprep","curlup","sideplank","deadbug","sideER","splitsquat","wallpush","toprock","SKILL","childpose","figure4","hamstring","bodyScan"];
+const RECOVERY=["seatedCatcow","croc","wipers","anklePump","scapSqueeze","braceBreath","backstep","breath9090"];
+
+const CATS=[
+ {id:"strength",name:"Strength",icon:"Zap"},{id:"flex",name:"Flexibility",icon:"Leaf"},{id:"animal",name:"Animal movement",icon:"Activity"},
+ {id:"mobility",name:"Mobility & knees",icon:"RefreshCw"},{id:"care",name:"Back & shoulder care",icon:"Heart"},{id:"equip",name:"Bar & parallettes",icon:"GitBranch"},
+ {id:"breaking",name:"Breaking",icon:"Music"},{id:"mind",name:"Meditation",icon:"Moon"}];
+const PREBUILT=[
+ {id:"pb-animal-1",cat:"animal",level:"Beginner",name:"Animal Basics",desc:"Learn the core animal positions on your knees first, then hovering: tabletop, beast, bear, crab, ape and frog.",ids:["wristprep","beastBrace","tabletopTaps","beastHold","bearCrawl","crabHold","frogRock","apeShuffle","childpose"]},
+ {id:"pb-animal-2",cat:"animal",level:"Next step",name:"Animal Flow Strength",desc:"Crawls and kick-throughs linked together for whole-body strength and coordination.",ids:["wristprep","wristStretch","beastHold","bearCrawl","bearLateral","kickThrough","crabHold","apeShuffle","inchworm","frogRock","childpose"]},
+ {id:"pb-animal-3",cat:"animal",level:"Any day",name:"Animal Mobility Flow",desc:"Slow, flowing animal stretches to open the hips, spine and shoulders.",ids:["catcow","frogRock","worldsGreatest","inchworm","kickThrough","apeShuffle","threadNeedle","croc"]},
+ {id:"pb-strength-full",cat:"strength",level:"Comprehensive",name:"Full-Body Strength",desc:"A complete bodyweight session for legs, glutes, push, shoulder blades and core. About 20 minutes.",ids:["catcow","boxSquat","revLunge","bridge","inclinePush","proneY","kneePlank","sideplank","calfRaise","wallSit","birddog","bearCrawl","figure4"]},
+ {id:"pb-strength-flex",cat:"strength",level:"Comprehensive",name:"Strength + Flexibility Combo",desc:"Alternates a strength move with a stretch for the same area, so you build strength across your full range.",ids:["worldsGreatest","boxSquat","couchStretch","cossack","straddleReach","inclinePush","latBench","bridge","hamstring","beastHold","pecDoor","figure4"]},
+ {id:"pb-flex-deep",cat:"flex",level:"Comprehensive",name:"Deep Flexibility Flow",desc:"A head-to-toe flexibility session with most work lying or kneeling to protect your back. About 20 minutes.",ids:["catcow","worldsGreatest","couchStretch","cossack","straddleReach","hamstring","figure4","adductor","latBench","pecDoor","threadNeedle","wristStretch","calfWall","bodyScan"]},
+ {id:"pb-bar",cat:"equip",name:"Pull-Up Bar Basics",desc:"Feet-supported hangs and scap pulls to start your pulling safely.",ids:["wristStand","wallslide","feetHang","scapPull","tuckRaise","doorHang"]},
+ {id:"pb-pbars",cat:"equip",name:"Parallette Basics",desc:"Neutral-wrist support, push-ups and L-sit prep.",ids:["wristprep","pSupport","pPush","pTuckPrep","deadbug","childpose"]},
+ {id:"pb-bw",cat:"strength",level:"Beginner",name:"Bodyweight Strength A",desc:"A full-body beginner session with no equipment.",ids:["catcow","boxSquat","bridge","inclinePush","kneePlank","stepUp","birddog","figure4"]},
+ {id:"pb-med-am",cat:"mind",name:"Calm Start Meditation",desc:"Five minutes of guided breathing to set the tone for the day.",ids:["intention","boxBreath","easyBreath"]},
+ {id:"pb-med-pm",cat:"mind",name:"Sleep Wind-Down Meditation",desc:"Body scan and slow breathing to switch off before bed.",ids:["easyBreath","bodyScan","gratitude"]},
+ {id:"pb-stretch",cat:"flex",name:"Full-Body Stretch",desc:"Joint-friendly stretches from neck to calves. Most are done lying down to protect your back.",ids:["neckSide","pecDoor","threadNeedle","figure4","hamstring","quadSide","adductor","calfWall"]},
+ {id:"pb-stretch-low",cat:"flex",name:"Lower-Body Stretch",desc:"Hips, hamstrings and calves for footwork and the flare straddle.",ids:["calfWall","quadSide","figure4","hamstring","butterfly"]},
+ {id:"pb-kot",cat:"mobility",name:"Knees-Over-Toes Starter",min:"8–10",desc:"The beginner knee sequence: backwards walking, shins, ankles, then supported split squats.",ids:["backwalk","tibraise","kneewall","sitStand","splitsquat","squatHold"]},
+ {id:"pb-back",cat:"care",name:"Back Reset",min:"6–8",desc:"McGill's Big 3 with gentle spine flossing first. Good on a stiff-back morning.",ids:["catcow","curlup","sideplank","birddog","croc"]},
+ {id:"pb-shoulder",cat:"care",name:"Shoulder Rehab Mini",min:"6–8",desc:"Shoulder blade control and rotator cuff work, no overhead loading.",ids:["scapSqueeze","wallslide","sideER","isoER","wallScap"]},
+ {id:"pb-hips",cat:"mobility",name:"Desk-Break Hips",min:"5",desc:"Quick hip and hip flexor release for after long sitting.",ids:["standFlexor","hip9090","wipers","anklePump"]},
+ {id:"pb-break",cat:"breaking",name:"Breaking Warm-Up",min:"7–9",desc:"Wrists, shoulders and rhythm before practising any moves.",ids:["wristprep","wallpush","deadbug","toprock","standKick"]},
+ {id:"pb-bed",name:"Bedtime Decompress",min:"5–6",desc:"Slow breathing and supported positions to unload the spine before sleep.",ids:["wipers","childpose","croc","breath9090"]},
+];
+
+const GOALS=[
+ {id:"windmill",name:"Windmill",blurb:"Roll continuously across your upper back with the legs swinging wide.",caution:"Windmills roll across the upper back and shoulders. Skip the rolling drills on any day your back or shoulder check-in is 3 or more.",
+  stages:[
+   {name:"Base",focus:"Core control, wrist and shoulder prep",need:6,ids:["wristprep","deadbug","hollowTuck","wallpush","legCircle","figure4","adductor"]},
+   {name:"Freezes",focus:"Frog, turtle and baby freeze shapes",need:8,ids:["wristprep","hollowTuck","frogLean","turtleLean","babyLean","legCircle","threadNeedle"]},
+   {name:"Rolling",focus:"Back rocks and baby-freeze roll-throughs",need:10,ids:["wristprep","hollowTuck","babyLean","backRock","babyRoll","legCircle","childpose"]},
+   {name:"Windmill",focus:"Assisted windmills with bent knees",need:null,ids:["wristprep","hollowTuck","babyRoll","millDrill","legCircle","childpose","easyBreath"]}]},
+ {id:"flare",name:"Flare",blurb:"Circle the legs in a wide straddle while shifting from hand to hand.",caution:"Flares put a lot of load on the wrists and shoulders. Every hand-supported drill starts on a bench, and you only move to the floor in the final stage.",
+  stages:[
+   {name:"Base",focus:"Shoulder support strength and hip mobility",need:6,ids:["wristprep","wallpush","sideER","inclinePlank","adductor","straddleLift","hamstring"]},
+   {name:"Support",focus:"Incline push-ups, planks and hollow holds",need:8,ids:["wristprep","inclinePush","inclinePlank","hollowTuck","straddleLift","adductor","calfWall"]},
+   {name:"Circles",focus:"Bench walk-arounds and leg circles",need:10,ids:["wristprep","inclinePlank","benchCircle","legCircle","straddleLift","butterfly"]},
+   {name:"Flare",focus:"Flare leg swings with hands raised",need:null,ids:["wristprep","inclinePlank","benchCircle","flareSwing","straddleLift","threadNeedle","easyBreath"]}]},
+ {id:"airflare",name:"Air Flare",blurb:"Rotate on alternating hands with the body airborne. One of the hardest power moves.",caution:"Air flares are among the most demanding moves for the shoulder. With a shoulder history, finish every stage pain-free and get a physio or coach to check your shoulder before stage 4.",
+  stages:[
+   {name:"Base",focus:"Rotator cuff, shoulder blade control and wrists",need:8,ids:["wristprep","wallslide","sideER","wallpush","deadbug","pecDoor"]},
+   {name:"Support",focus:"Incline strength and frog stand leans",need:10,ids:["wristprep","sideER","inclinePush","inclinePlank","frogLean","hollowTuck"]},
+   {name:"Balance",focus:"Frog stand lifts and turtle hand shifts",need:12,ids:["wristprep","sideER","inclinePlank","tripod","turtleLean","turtleWalk","childpose"]},
+   {name:"Air Flare",focus:"Kick-up drills against a wall",need:null,ids:["wristprep","sideER","tripod","turtleWalk","airDrill","childpose","easyBreath"]}]},
+];
+
+GOALS.push(
+ {id:"pullup",name:"First Pull-Up",blurb:"Your first strict pull-up or chin-up on the bar.",caution:"Pulling loads the shoulder. Start with your feet supported, and stay on the hang and scap stage until it's comfortable on every check-in.",
+  stages:[
+   {name:"Hang",focus:"Feet-supported hangs and shoulder blade control",need:6,ids:["wallslide","sideER","feetHang","scapPull","doorHang"]},
+   {name:"Scap strength",focus:"Scap pulls and hanging knee tucks",need:8,ids:["wallslide","sideER","feetHang","scapPull","tuckRaise","doorHang"]},
+   {name:"Negatives",focus:"Slow, assisted chin-up negatives",need:10,ids:["wallslide","sideER","scapPull","chinNeg","tuckRaise","doorHang"]},
+   {name:"Pull-Up",focus:"Your first full reps",need:null,ids:["wallslide","sideER","scapPull","pullUp","chinNeg","doorHang"]}]},
+ {id:"lsit",name:"L-Sit (parallettes)",blurb:"Hold your body up on the parallettes with your legs out in front.",caution:"The L-sit pushes the shoulders down hard. Keep your feet down until the support holds feel easy.",
+  stages:[
+   {name:"Support",focus:"Feet-down support and incline planks",need:6,ids:["wristprep","pSupport","inclinePlank","deadbug","hamstring"]},
+   {name:"Hip lifts",focus:"L-sit prep with one foot lifted",need:8,ids:["wristprep","pSupport","pTuckPrep","hollowTuck","hamstring"]},
+   {name:"Tuck",focus:"Short tuck L-sit holds",need:10,ids:["wristprep","pSupport","pTuck","hollowTuck","tuckRaise","hamstring"]},
+   {name:"L-Sit",focus:"Longer tuck holds, extending one leg",need:null,ids:["wristprep","pTuck","pTuckPrep","hollowTuck","straddleLift","hamstring"]}]});
+
+const PHASES=[
+ {name:"Ground Zero",need:6,desc:"Learn the moves. Short, easy doses."},
+ {name:"Foundation",need:8,desc:"A few more reps and longer holds."},
+ {name:"Build",need:10,desc:"Second sets added. Still all pain-free."},
+ {name:"Flow",need:null,desc:"Full programme. Keep refining."}];
+
+const RANKS=[{n:"Rookie",xp:0},{n:"Toprocker",xp:1000},{n:"Footwork Specialist",xp:3500},{n:"Freeze Master",xp:8000},{n:"Powermove Legend",xp:16000}];
+
+const SKILLS=[
+ {id:"toprock",name:"Toprock Basics",drill:"toprock",req:{},desc:"Your starting move. Already in every evening routine."},
+ {id:"footwork",name:"Footwork Prep",drill:"kickTap",req:{morning:3},desc:"Kick-outs with hands raised."},
+ {id:"frog",name:"Frog Stand Prep",drill:"frogLean",req:{evening:4},desc:"Your first freeze, toes down."},
+ {id:"sixstep",name:"Six-Step Prep",drill:"sixWalk",req:{morning:8,skill:"footwork"},desc:"The classic footwork circle, slowed down."},
+ {id:"turtle",name:"Turtle Freeze Prep",drill:"turtleLean",req:{evening:8,skill:"frog",phase:1},desc:"Elbow-shelf balance from the knees."},
+ {id:"baby",name:"Baby Freeze Prep",drill:"babyLean",req:{evening:14,skill:"turtle",phase:1},desc:"One-side freeze lean, feet down."},
+ {id:"chair",name:"Chair Freeze Prep",drill:"chairLean",req:{evening:22,skill:"baby",phase:2},desc:"Rehearse the chair support at low load."},
+];
+
+const THEMES=[
+ {id:"cyan",name:"Night Cypher",price:0,a:"#22e3f0",b:"#b6ff3b",c:"#ffb020"},
+ {id:"lime",name:"Lime Jam",price:150,a:"#b6ff3b",b:"#22e3f0",c:"#ffb020"},
+ {id:"amber",name:"Amber Block Party",price:200,a:"#ffb020",b:"#ff5fa2",c:"#22e3f0"},
+ {id:"pink",name:"Spray-Can Pink",price:250,a:"#ff5fa2",b:"#ffd23b",c:"#22e3f0"},
+];
+const BADGES=[
+ {id:"cardboard",name:"Cardboard Crew",price:60,icon:"Award"},
+ {id:"matrat",name:"Mat Rat",price:100,icon:"Star"},
+ {id:"spine",name:"Spine Guardian",price:150,icon:"Heart"},
+ {id:"cypher",name:"Cypher Royalty",price:400,icon:"Trophy"},
+];
+const ICONS={Award,Star,Heart,Trophy,Zap,Leaf,Activity,RefreshCw,GitBranch,Music,Moon};
+const TAGS={KOT:["Knees over toes","--b"],Break:["Breaking","--c"],Mind:["Meditation","--a"],Stretch:["Stretching","--b"],Goal:["Goal drill","--c"],Bar:["Pull-up bar","--a"],Bars:["Parallettes","--a"],BW:["Bodyweight","--a"],Animal:["Animal movement","--b"]};
+function Tag({t}){if(!TAGS[t])return null;const [n,c]=TAGS[t];return <span className="text-xs px-2 py-1 rounded-full" style={{color:`var(${c})`,background:`color-mix(in srgb,var(${c}) 18%,transparent)`}}>{n}</span>}
+function Pacer({pat,elapsed}){const names=["Breathe in","Hold","Breathe out","Hold"];const cyc=pat.reduce((a,b)=>a+b,0);let t=elapsed%cyc,k=0;
+ while(k<4&&(pat[k]===0||t>=pat[k])){t-=pat[k];k++;if(k>=4){k=0;break}}
+ const rem=pat[k]-t;const big=k===0||k===1;
+ return <div className="flex flex-col items-center mt-1"><div className="w-16 h-16 rounded-full bga opacity-80" style={{transform:`scale(${big?1:.45})`,transition:`transform ${k===0||k===2?pat[k]:.3}s ease-in-out`}}/>
+  <div className="fd text-lg mt-2">{names[k]}</div><div className="text-xs text-white/50">{Math.ceil(rem)}</div></div>}
+
+/* ---------- helpers ---------- */
+const KEY="fluidity.v1";
+const pad=n=>String(n).padStart(2,"0");
+const dayKey=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const addDays=(k,n)=>{const [y,m,d]=k.split("-").map(Number);const t=new Date(y,m-1,d+n);return dayKey(t)};
+const fmt=s=>`${Math.floor(s/60)}:${pad(Math.max(0,s)%60)}`;
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+const DEFAULT={v:1,xp:0,coins:0,phase:0,phaseSessions:0,counts:{morning:0,evening:0,recovery:0,extra:0},
+ days:{},log:[],feel:[],unlocked:["toprock"],activeSkill:"toprock",theme:"cyan",ownedThemes:["cyan"],badges:[],
+ rewards:[{id:"r1",name:"New sneakers",price:500},{id:"r2",name:"Guilt-free cheat meal",price:150},{id:"r3",name:"Movie night",price:120}],
+ redeemed:[],custom:[],goal:null,goals:{},sound:true,rest:{morning:15,evening:25},swaps:{},best:0};
+
+function load(){try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);return {...DEFAULT,...s,counts:{...DEFAULT.counts,...(s.counts||{})},rest:{...DEFAULT.rest,...(s.rest||{})}}}}catch(e){}
+ const h=window.claude?.hot?.data; if(h&&h.v)return {...DEFAULT,...h}; return {...DEFAULT};}
+function save(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+
+const rankOf=xp=>{let i=0;RANKS.forEach((r,j)=>{if(xp>=r.xp)i=j});return i};
+
+function streakOf(days){ // a day counts when both routines are done (Daily Flow)
+ let k=dayKey(),n=0; const flow=d=>days[d]&&days[d].morning&&days[d].evening;
+ if(!flow(k))k=addDays(k,-1);
+ while(flow(k)){n++;k=addDays(k,-1)} return n;}
+
+function skillReady(sk,s){const r=sk.req;
+ if(r.morning&&s.counts.morning<r.morning)return false;
+ if(r.evening&&s.counts.evening<r.evening)return false;
+ if(r.skill&&!s.unlocked.includes(r.skill))return false;
+ if(r.phase&&s.phase<r.phase)return false; return true;}
+
+function reqText(r){const p=[];if(r.morning)p.push(`${r.morning} morning sessions`);if(r.evening)p.push(`${r.evening} evening sessions`);
+ if(r.skill)p.push(`unlock ${SKILLS.find(x=>x.id===r.skill).name}`);if(r.phase)p.push(`reach ${PHASES[r.phase].name}`);return p.join(" · ")||"Unlocked at start";}
+
+function doseText(ex,phase){const d=ex.dose[Math.min(phase,ex.dose.length-1)];
+ const base=d.t?`${d.t}s`:`${d.r} reps`; return `${d.s>1?d.s+" × ":""}${base}${ex.side?" each side":""}`;}
+
+function buildSteps(ids,phase){const steps=[];ids.forEach((id,i)=>{const ex=EX[id];const d=ex.dose[Math.min(phase,ex.dose.length-1)];
+  const sides=ex.side?["Left","Right"]:[null];
+  for(let s=0;s<d.s;s++)sides.forEach(side=>steps.push({id,exIndex:i,set:s+1,sets:d.s,side,t:d.t||null,r:d.r||null}));});return steps;}
+
+function estMinutes(ids,phase,rest){let sec=0;ids.forEach(id=>{const ex=EX[id];const d=ex.dose[Math.min(phase,ex.dose.length-1)];const n=d.s*(ex.side?2:1);
+  sec+=n*(d.t?d.t+5:(d.r*(ex.hold?7:3.5)+5));sec+=rest});return Math.max(1,Math.round(sec/60));}
+
+/* ---------- audio ---------- */
+let AC=null;
+function beep(freq=880,dur=.12,vol=.15){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();
+ o.frequency.value=freq;o.type="square";g.gain.value=vol;o.connect(g);g.connect(AC.destination);const t=AC.currentTime;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.start(t);o.stop(t+dur);}catch(e){}}
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+
+/* ---------- confetti ---------- */
+function Confetti({go}){const ref=useRef();
+ useEffect(()=>{if(!go)return;if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const c=ref.current,x=c.getContext("2d");let w=c.width=innerWidth,h=c.height=innerHeight;
+  const cs=getComputedStyle(document.documentElement);const cols=[cs.getPropertyValue("--a"),cs.getPropertyValue("--b"),cs.getPropertyValue("--c"),"#ffffff"];
+  const ps=Array.from({length:160},()=>({x:w/2+(Math.random()-.5)*80,y:h*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*6+3,c:cols[Math.random()*4|0],a:Math.random()*6,s:(Math.random()-.5)*.3}));
+  let f=0,raf;const tick=()=>{x.clearRect(0,0,w,h);ps.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.s;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()});
+   if(++f<200)raf=requestAnimationFrame(tick);else x.clearRect(0,0,w,h)};tick();return()=>cancelAnimationFrame(raf)},[go]);
+ return <canvas ref={ref} className="fixed inset-0 pointer-events-none z-50" aria-hidden="true"/>;}
+
+/* ---------- exercise demo ---------- */
+const ytUrl=ex=>"https://www.youtube.com/results?search_query="+encodeURIComponent((ex.yt||ex.name.replace(/\(.*?\)/g,"").replace(/[–—]/g," ").trim())+(ex.tag==="Mind"?" guided":" exercise tutorial"));
+function Demo({id,className="",still}){const ref=useRef();
+ useEffect(()=>{const clip=FIG.clipFor(id);const el=ref.current;if(!el)return;
+  const col=getComputedStyle(document.documentElement).getPropertyValue("--a").trim()||"#22e3f0";
+  const reduce=still||matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce){el.innerHTML=FIG.draw(clip,(clip.sp||1)*.999,col);return}
+  let raf,t0=performance.now(),last=0;const tick=n=>{if(n-last>33){last=n;el.innerHTML=FIG.draw(clip,(n-t0)/1000,col)}raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick);
+  return()=>cancelAnimationFrame(raf)},[id,still]);
+ return <svg ref={ref} viewBox="0 0 120 80" className={className} role="img" aria-label={"Animated demo: "+EX[id].name}/>}
+function VideoLink({ex,className=""}){return <a href={ytUrl(ex)} target="_blank" rel="noopener noreferrer" className={"inline-flex items-center gap-1.5 text-sm ta min-h-[44px] "+className}><Play size={16}/>Watch video demos on YouTube</a>}
+
+/* ---------- small UI ---------- */
+function Stat({icon:I,label,value,cls}){return <div className="card p-3 flex items-center gap-3"><div className={"w-10 h-10 rounded-xl grid place-items-center bg-white/5 "+cls}><I size={20}/></div><div><div className="text-xs text-white/55">{label}</div><div className="fd text-lg leading-tight">{value}</div></div></div>}
+
+function Modal({children,onClose,label}){useEffect(()=>{const k=e=>e.key==="Escape"&&onClose&&onClose();addEventListener("keydown",k);return()=>removeEventListener("keydown",k)},[onClose]);
+ return <div className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3" role="dialog" aria-label={label} onClick={e=>{if(e.target===e.currentTarget&&onClose)onClose()}}>
+  <div className="card w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 rise">{children}</div></div>}
+
+/* ---------- Check-in ---------- */
+function CheckIn({slot,title,onStart,onClose}){const [back,setBack]=useState(2),[sh,setSh]=useState(2);const high=back>=4||sh>=4;
+ const lbl=["","Feels great","A little stiff","Noticeable","Sore","Painful"];
+ return <Modal onClose={onClose} label="Joint check-in">
+  <div className="flex items-center justify-between mb-1"><h2 className="fd text-xl">Joint check-in</h2><button className="btn btn-g !px-3" onClick={onClose} aria-label="Close"><X size={18}/></button></div>
+  <p className="text-white/60 text-sm mb-5">How do they feel right now? 1 is great, 5 is painful.</p>
+  {[["Back",back,setBack,"back"],["Shoulder",sh,setSh,"shoulder"]].map(([n,v,set,id])=><div key={id} className="mb-5">
+   <label htmlFor={"ci-"+id} className="flex justify-between font-semibold"><span>{n}</span><span className={v>=4?"tc":"ta"}>{v} · {lbl[v]}</span></label>
+   <input id={"ci-"+id} type="range" min="1" max="5" step="1" value={v} onChange={e=>set(+e.target.value)}/>
+  </div>)}
+  {high&&<div className="rounded-2xl p-4 mb-4 border border-[var(--c)]/50 bg-[color-mix(in_srgb,var(--c)_12%,transparent)] rise">
+   <div className="flex gap-2 font-bold tc"><AlertTriangle size={20}/>Take it easy today</div>
+   <p className="text-sm text-white/75 mt-1">With a {back>=4?"sore back":"sore shoulder"}, a Recovery session (gentle mobility, no loading) is the smarter choice. It still counts for your streak and earns XP.</p>
+  </div>}
+  <div className="grid gap-2">
+   {high&&<button className="btn btn-c w-full" onClick={()=>onStart("recovery",{back,shoulder:sh})}><Leaf size={18}/>Start Recovery session</button>}
+   <button className={"btn w-full "+(high?"btn-g":"btn-a")} onClick={()=>onStart(slot,{back,shoulder:sh})}><Play size={18}/>{high?"Do the full routine anyway":"Start "+(title||(slot==="morning"?"Wake & Mobilize":"Build & Decompress"))}</button>
+  </div>
+  <p className="text-xs text-white/45 mt-4">Stop any exercise that causes sharp, shooting or travelling pain, numbness or tingling, and check with a physio or doctor. This app is not medical advice.</p>
+ </Modal>}
+
+/* ---------- Player ---------- */
+function Player({session,st,onFinish,onQuit}){
+ const {slot,variant}=session;
+ const ids=useMemo(()=>{const base=variant==="recovery"?RECOVERY:(session.ids||(slot==="morning"?MORNING:EVENING));
+  return base.map(id=>id==="SKILL"?(EX[st.activeSkill]?st.activeSkill:"toprock"):id).filter((id,i,a)=>!(id==="toprock"&&a.indexOf("toprock")!==i));},[]);
+ const [swap,setSwap]=useState({}); // index -> true
+ const cur=ids.map((id,i)=>swap[i]&&EX[id].alt?EX[id].alt:id);
+ const steps=useMemo(()=>buildSteps(cur,st.phase),[JSON.stringify(cur)]);
+ const [i,setI]=useState(0);const [mode,setMode]=useState("ready"); // ready|work|rest
+ const [left,setLeft]=useState(0);const [run,setRun]=useState(false);const [done,setDone]=useState({});const [restFull,setRestFull]=useState(1);const [showWhy,setShowWhy]=useState(false);
+ const sound=st.sound;const step=steps[i];const ex=EX[step.id];const restLen=variant==="recovery"?10:(st.rest[slot]??20);
+ const next=steps[i+1];const sameEx=next&&next.exIndex===step.exIndex;
+
+ useEffect(()=>{if(mode==="ready"){setLeft(step.t||0);setRun(false)}},[i,mode,step.t]);
+ useEffect(()=>{if(!run)return;const h=setInterval(()=>setLeft(l=>l-1),1000);return()=>clearInterval(h)},[run]);
+ useEffect(()=>{if(!run)return;
+  if(left<=3&&left>0&&sound)beep(660,.08);
+  if(left<=0){setRun(false);if(sound)beep(1046,.35,.2);buzz([120,60,120]);
+   if(mode==="work")completeStep();else if(mode==="rest"){setMode("ready");}}},[left,run]);
+
+ function completeStep(){const nd={...done,[step.exIndex]:true};setDone(nd);
+  if(i>=steps.length-1){finish(nd);return;}
+  const r=sameEx?Math.min(10,restLen):restLen;setI(i+1);setMode("rest");setLeft(r);setRestFull(r);setRun(true);}
+ function startWork(){if(sound)beep(880,.1);if(step.t){setMode("work");setLeft(step.t);setRun(true)}else{setMode("work")}}
+ function skipEx(){let j=i;while(j<steps.length&&steps[j].exIndex===step.exIndex)j++;if(j>=steps.length){finish(done);return;}setRun(false);setI(j);setMode("ready");}
+ function finish(d){onFinish({completed:Object.keys(d).length,total:ids.length,swaps:Object.values(swap).filter(Boolean).length});}
+ function toggleSwap(){const ix=step.exIndex;const ns={...swap,[ix]:!swap[ix]};
+  const nc=ids.map((id,k)=>ns[k]&&EX[id].alt?EX[id].alt:id);const nsteps=buildSteps(nc,st.phase);
+  setSwap(ns);setRun(false);setMode("ready");setI(Math.max(0,nsteps.findIndex(s=>s.exIndex===ix)));}
+
+ const totalEx=ids.length;const exNum=step.exIndex+1;const pct=Math.round(i/steps.length*100);
+ const nextEx=steps.find(s=>s.exIndex>step.exIndex);const R=54,C=2*Math.PI*R;
+ const full=mode==="rest"?restFull:(step.t||1);const frac=step.t||mode==="rest"?Math.max(0,left)/full:1;
+ const canSwap=!!EX[ids[step.exIndex]].alt;const swapped=!!swap[step.exIndex];
+ const title=variant==="recovery"?"Recovery":session.title||(slot==="morning"?"Wake & Mobilize":"Build & Decompress");
+
+ return <div className="fixed inset-0 z-30 bg-[var(--bg)] grid-bg overflow-y-auto">
+  <div className="max-w-xl mx-auto px-4 pb-10 pt-4">
+   <div className="flex items-center gap-3 mb-3">
+    <button className="btn btn-g !px-3" onClick={onQuit} aria-label="Leave workout"><X size={18}/></button>
+    <div className="flex-1"><div className="text-xs text-white/55">{title} · Exercise {exNum} of {totalEx}</div>
+     <div className="h-2 rounded-full bg-white/10 mt-1 overflow-hidden"><div className="h-full bga transition-all" style={{width:pct+"%"}}/></div></div>
+   </div>
+
+   {mode==="rest"?<div className="card p-6 text-center rise">
+    <div className="text-sm text-white/60">Rest</div>
+    <div className="fd text-6xl my-3 tb">{fmt(left)}</div>
+    <div className="text-white/70">Up next: <b>{EX[steps[i].id].name}</b>{steps[i].side?` · ${steps[i].side}`:""}</div>
+    <div className="flex gap-2 justify-center mt-5"><button className="btn btn-g" onClick={()=>setLeft(l=>l+15)}>+15s</button><button className="btn btn-a" onClick={()=>{setRun(false);setMode("ready")}}><SkipForward size={18}/>Skip rest</button></div>
+   </div>:
+   <div className="card p-5 rise" key={step.id+i}>
+    <div className="flex flex-wrap items-center gap-2 mb-2">
+     <span className="text-xs px-2 py-1 rounded-full bg-white/10">{ex.area}</span>
+     <Tag t={ex.tag}/>
+     {swapped&&<span className="text-xs px-2 py-1 rounded-full bg-[color-mix(in_srgb,var(--a)_20%,transparent)] ta">Gentler version</span>}
+    </div>
+    <h2 className="fd text-2xl sm:text-3xl leading-tight">{ex.name}</h2>
+    <div className="text-white/70 mt-1">Set {step.set} of {step.sets}{step.side?` · ${step.side} side`:""}</div>
+
+    <div className="mt-4 rounded-2xl bg-[#101216] border border-white/5 overflow-hidden"><Demo id={step.id} className="w-full h-auto block"/></div>
+    <div className="flex justify-between items-center"><span className="text-xs text-white/40">Illustration. Follow the form cues below.</span><VideoLink ex={ex}/></div>
+    <div className="flex items-center justify-center my-3">
+     <div className="relative w-40 h-40">
+      <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90"><circle cx="60" cy="60" r={R} stroke="#ffffff14" strokeWidth="8" fill="none"/>
+       <circle cx="60" cy="60" r={R} stroke="var(--a)" strokeWidth="8" fill="none" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C*(1-frac)} style={{transition:"stroke-dashoffset 1s linear"}}/></svg>
+      <div className="absolute inset-0 grid place-items-center text-center">
+       {step.t?<div><div className={"fd text-5xl "+(run&&left<=3?"tc pulse2":"")}>{fmt(left)}</div><div className="text-xs text-white/55">{ex.tag==="Break"?"groove":ex.tag==="Mind"?"breathe":"hold"}</div></div>
+        :<div><div className="fd text-5xl">{step.r}</div><div className="text-xs text-white/55">reps{ex.hold?"":""}</div></div>}
+      </div>
+     </div>
+    </div>
+    {ex.hold&&<div className="text-center text-sm tb -mt-2 mb-3">{ex.hold}</div>}
+    {ex.breath&&step.t&&<div className="mb-4 text-center">{mode==="work"?<Pacer pat={ex.breath} elapsed={Math.max(0,step.t-left)}/>:<div className="text-sm text-white/60">Pattern: in {ex.breath[0]}{ex.breath[1]?`, hold ${ex.breath[1]}`:""}, out {ex.breath[2]}{ex.breath[3]?`, hold ${ex.breath[3]}`:""}. Start the timer to follow the pacer.</div>}</div>}
+
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+     {step.t?(mode==="work"?<button className="btn btn-a" onClick={()=>setRun(r=>!r)}>{run?<><Pause size={18}/>Pause</>:<><Play size={18}/>Resume</>}</button>
+       :<button className="btn btn-a" onClick={startWork}><Play size={18}/>Start {step.t}s timer</button>)
+      :<button className="btn btn-a" onClick={completeStep}><Check size={18}/>Done, {step.r} reps</button>}
+     <button className="btn btn-g !px-3" onClick={skipEx} aria-label="Skip exercise" title="Skip exercise"><SkipForward size={18}/></button>
+    </div>
+    {step.t&&mode==="work"&&<button className="btn btn-g w-full mt-2" onClick={()=>{setRun(false);completeStep()}}><Check size={18}/>Finish hold early</button>}
+    {canSwap&&<button className={"btn w-full mt-2 "+(swapped?"btn-g":"btn-c")} onClick={toggleSwap}><RefreshCw size={18}/>{swapped?"Back to standard version":"Swap for gentler alternative"}</button>}
+
+    <div className="mt-5">
+     <h3 className="font-bold mb-2">Form cues</h3>
+     <ul className="space-y-2">{ex.cues.map((c,k)=><li key={k} className="flex gap-2 text-white/85"><span className="ta mt-1 shrink-0"><Check size={16}/></span><span>{c}</span></li>)}</ul>
+    </div>
+    <button className="mt-4 text-sm ta flex items-center gap-1 min-h-[44px]" onClick={()=>setShowWhy(v=>!v)}><Info size={16}/>{showWhy?"Hide":"Why this works"}</button>
+    {showWhy&&<div className="text-sm text-white/75 space-y-2 rise"><p>{ex.why}</p><p className="tc"><b>Watch out:</b> {ex.avoid}</p></div>}
+   </div>}
+
+   {nextEx&&mode!=="rest"&&<div className="text-sm text-white/50 mt-3 text-center">Next exercise: {EX[nextEx.id].name}</div>}
+  </div>
+ </div>}
+
+/* ---------- Finish modal ---------- */
+function Finish({res,onFeel}){return <Modal label="Session complete">
+ <div className="text-center">
+  <div className="pop inline-grid place-items-center w-20 h-20 rounded-full bga text-black mb-3"><Trophy size={40}/></div>
+  <h2 className="fd text-2xl">Session complete</h2>
+  {res.flow&&<div className="pop mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bgb text-black font-bold"><Zap size={16}/>2× Daily Flow!</div>}
+  <div className="grid grid-cols-2 gap-2 my-4">
+   <div className="card p-3"><div className="fd text-2xl ta">+{res.xp}</div><div className="text-xs text-white/55">XP</div></div>
+   <div className="card p-3"><div className="fd text-2xl tc">+{res.coins}</div><div className="text-xs text-white/55">Groove Coins</div></div>
+  </div>
+  {res.rankUp&&<div className="pop card p-3 mb-3 glow"><Sparkles className="inline ta" size={18}/> New rank: <b className="ta">{res.rankUp}</b></div>}
+  {res.unlocks.map(u=><div key={u} className="pop card p-3 mb-3"><Unlock className="inline tb" size={18}/> Move unlocked: <b className="tb">{u}</b></div>)}
+  {res.extra&&<p className="text-sm text-white/60 mb-3">Bonus routines earn XP and coins. Your morning and evening routines drive your streak and phase.</p>}
+  {!res.flow&&res.slot!=="recovery"&&<p className="text-sm text-white/60 mb-3">Do the {res.other} routine today to trigger the 2× Daily Flow bonus and extend your streak.</p>}
+  <p className="font-semibold mt-2 mb-2">How did that feel?</p>
+  <div className="grid grid-cols-3 gap-2">
+   <button className="btn btn-g" onClick={()=>onFeel("easy")}>Too easy</button>
+   <button className="btn btn-a" onClick={()=>onFeel("right")}>Just right</button>
+   <button className="btn btn-g" onClick={()=>onFeel("hard")}>Too hard</button>
+  </div>
+  <p className="text-xs text-white/45 mt-3">This decides when the app suggests moving you up a phase. You'll never be moved up automatically.</p>
+ </div></Modal>}
+
+/* ---------- Dashboard ---------- */
+function Week({days}){const today=dayKey();const ks=Array.from({length:7},(_,j)=>addDays(today,j-6));
+ const names=["S","M","T","W","T","F","S"];
+ return <div className="grid grid-cols-7 gap-1.5">{ks.map(k=>{const d=days[k]||{};const [y,m,dd]=k.split("-").map(Number);const wd=new Date(y,m-1,dd).getDay();const flow=d.morning&&d.evening;
+  return <div key={k} className={"rounded-xl p-1.5 text-center border "+(k===today?"bda":"border-transparent")+(flow?" bg-[color-mix(in_srgb,var(--b)_18%,transparent)]":" bg-white/5")}>
+   <div className="text-[13px] text-white/50">{names[wd]}</div>
+   <div className="flex justify-center gap-0.5 mt-1"><Sunrise size={13} className={d.morning?"tc":"text-white/15"}/><Moon size={13} className={d.evening?"ta":"text-white/15"}/></div>
+  </div>})}</div>}
+
+function resolveFocus(st){const f=st.focus;if(!f)return null;
+ if(f.type==="goal"){const g=GOALS.find(x=>x.id===f.id);if(!g)return null;const gs=(st.goals||{})[g.id]||{stage:0,sessions:0};const r=goalRoutine(g,gs);const sg=g.stages[gs.stage];
+  return {...r,label:g.name,kicker:`Goal path · Stage ${gs.stage+1} of 4`,sub:sg.focus+(sg.need?` · ${Math.min(gs.sessions,sg.need)} of ${sg.need} sessions to the next stage`:"")}}
+ const r=(st.custom||[]).find(x=>x.id===f.id)||PREBUILT.find(x=>x.id===f.id);if(!r)return null;
+ return {name:r.name,ids:r.ids.filter(id=>EX[id]),label:r.name,kicker:(CATS.find(c=>c.id===r.cat)?.name||"Routine")+((st.custom||[]).some(x=>x.id===r.id)?" · Yours":""),sub:r.desc||""}}
+
+function Hero({st,set,launch,goRoutine,goTo}){
+ const today=st.days[dayKey()]||{};const def=new Date().getHours()<15?"morning":"evening";const sel=st.homeSel||def;const foc=resolveFocus(st);
+ const evIds=EVENING.map(x=>x==="SKILL"?st.activeSkill:x).filter((id,i,a)=>!(id==="toprock"&&a.indexOf("toprock")!==i));
+ const data={morning:{kicker:"Wake up",name:"Wake & Mobilize",sub:"Intention breath, hips, hip flexors, knees-over-toes prep, gentle core and shoulder wake-up.",ids:MORNING,done:today.morning,go:()=>launch("morning"),rest:st.rest.morning},
+  evening:{kicker:"Wind down",name:"Build & Decompress",sub:"McGill core, rotator cuff, split squats, your breaking drill, stretches and a body scan before sleep.",ids:evIds,done:today.evening,go:()=>launch("evening"),rest:st.rest.evening},
+  focus:foc&&{kicker:foc.kicker,name:foc.name,sub:foc.sub,ids:foc.ids,go:()=>goRoutine(foc),rest:20}}[sel];
+ const [k,setK]=useState(0);useEffect(()=>{setK(0);if(!data)return;const h=setInterval(()=>setK(x=>(x+1)%Math.min(data.ids.length,6)),4500);return()=>clearInterval(h)},[sel,data?.name]);
+ const opts=[["morning","Morning",Sunrise],["evening","Evening",Moon],["focus",foc?"Focus":"My focus",Trophy]];
+ return <section className="card overflow-hidden">
+  <div className="grid grid-cols-3 gap-1 p-1.5 bg-black/30" role="tablist" aria-label="Choose routine">
+   {opts.map(([id,n,I])=><button key={id} role="tab" aria-selected={sel===id} onClick={()=>set(s=>({...s,homeSel:id}))} className={"min-h-[48px] rounded-xl flex items-center justify-center gap-1.5 px-2 text-sm font-bold transition "+(sel===id?"bga text-black":"text-white/65 hover:bg-white/5")}>
+    <I size={17} className="shrink-0"/><span className="truncate">{n}</span>{id!=="focus"&&today[id]&&<Check size={14} className="shrink-0"/>}</button>)}
+  </div>
+  {data?<div className="p-5 pt-4 rise" key={sel+data.name}>
+   <div className="text-xs text-white/55 flex items-center gap-2">{data.kicker}{data.done&&<span className="px-2 py-0.5 rounded-full bgb text-black font-bold flex items-center gap-1"><Check size={12}/>Done today</span>}</div>
+   <h1 className="fd text-3xl sm:text-4xl leading-[1.05] mt-1">{data.name}</h1>
+   <p className="text-white/65 mt-2 text-[15px]">{data.sub}</p>
+   <div className="mt-4 rounded-2xl bg-[#101216] border border-white/5 relative">
+    <Demo id={data.ids[k]||data.ids[0]} className="w-full h-auto block"/>
+    <div className="absolute left-3 bottom-2 text-xs text-white/60">{k+1}. {EX[data.ids[k]||data.ids[0]].name}</div>
+   </div>
+   <ol className="flex flex-wrap gap-1.5 mt-3">{data.ids.map((id,j)=><li key={j}><button onClick={()=>setK(Math.min(j,5))} className={"text-xs px-2 py-1 rounded-full "+(j===k?"bga text-black font-bold":"bg-white/5 text-white/70")}>{j+1}. {EX[id].name}</button></li>)}</ol>
+   <div className="flex items-center gap-3 mt-4">
+    <button className="btn btn-a flex-1 !min-h-[52px] text-lg" onClick={data.go}><Play size={20}/>{data.done?"Go again":"Start"}</button>
+    <span className="text-sm text-white/55 flex items-center gap-1"><Timer size={16}/>~{estMinutes(data.ids,st.phase,data.rest)} min</span>
+   </div>
+   {sel==="focus"&&<button className="text-sm ta mt-3 min-h-[44px]" onClick={()=>goTo("routines")}>Change focus</button>}
+  </div>:
+  <div className="p-6 text-center rise">
+   <div className="w-14 h-14 rounded-2xl bg-white/5 grid place-items-center mx-auto tc"><Trophy size={28}/></div>
+   <h1 className="fd text-2xl mt-3">Pick what you're working on</h1>
+   <p className="text-white/60 mt-1">Choose a goal path (like windmills or a first pull-up) or any routine, and it will sit here next to your morning and evening routines.</p>
+   <button className="btn btn-a mt-4" onClick={()=>goTo("routines")}><ListChecks size={18}/>Choose a focus</button>
+  </div>}
+ </section>}
+
+function Dashboard({st,set,launch,goTo,goRoutine}){
+ const r=rankOf(st.xp);const nextR=RANKS[r+1];const pct=nextR?Math.round((st.xp-RANKS[r].xp)/(nextR.xp-RANKS[r].xp)*100):100;
+ const today=st.days[dayKey()]||{};const streak=streakOf(st.days);
+ const ph=PHASES[st.phase];const recentFeel=st.feel.slice(-3);const recentCI=st.log.slice(-3).map(l=>Math.max(l.ci?.back||0,l.ci?.shoulder||0));
+ const ready=ph.need&&st.phaseSessions>=ph.need&&!recentFeel.includes("hard")&&recentCI.every(v=>v<=3);
+ const mMin=estMinutes(MORNING,st.phase,st.rest.morning);const eMin=estMinutes(EVENING.map(x=>x==="SKILL"?st.activeSkill:x),st.phase,st.rest.evening);
+ const badge=st.badges.map(b=>BADGES.find(x=>x.id===b)).filter(Boolean);
+return <div className="space-y-4">
+  <Hero st={st} set={set} launch={launch} goRoutine={goRoutine} goTo={goTo}/>
+  <section className="card p-4 relative overflow-hidden">
+   <div className="flex items-center justify-between gap-3"><div><div className="flex items-center gap-2 text-xs text-white/55"><Trophy size={14} className="ta"/>Rank {r+1} of {RANKS.length}</div><div className="fd text-xl leading-tight mt-0.5">{RANKS[r].n}</div></div>
+    <div className="text-right text-sm"><div className="ta font-bold">{st.xp} XP</div><div className="text-xs text-white/50">{nextR?`${nextR.xp-st.xp} to ${nextR.n}`:"Max rank"}</div></div></div>
+   <div className="h-2.5 rounded-full bg-white/10 mt-3 overflow-hidden"><div className="h-full rounded-full bga transition-all duration-700" style={{width:pct+"%"}}/></div>
+   {badge.length>0&&<div className="flex flex-wrap gap-1.5 mt-3">{badge.map(b=>{const I=ICONS[b.icon];return <span key={b.id} className="text-xs px-2 py-1 rounded-full bg-white/10 flex items-center gap-1"><I size={12} className="tc"/>{b.name}</span>})}</div>}
+  </section>
+  <div className="grid grid-cols-3 gap-2">
+   <Stat icon={Flame} label="Flow streak" value={`${streak} d`} cls="tc"/>
+   <Stat icon={Coins} label="Coins" value={st.coins} cls="tb"/>
+   <Stat icon={TrendingUp} label="Phase" value={st.phase+1} cls="ta"/>
+  </div>
+  {ready&&<section className="card p-4 border-[var(--b)] rise">
+   <div className="flex gap-2 font-bold tb"><TrendingUp size={20}/>Ready for {PHASES[st.phase+1].name}?</div>
+   <p className="text-sm text-white/70 mt-1">You've done {st.phaseSessions} sessions in {ph.name} with comfortable check-ins. The next phase adds a few reps and seconds. Only move up if every exercise feels controlled.</p>
+   <div className="flex gap-2 mt-3"><button className="btn btn-b" onClick={()=>set(s=>({...s,phase:s.phase+1,phaseSessions:0,feel:[]}))}>Move up</button><button className="btn btn-g" onClick={()=>set(s=>({...s,phaseSessions:Math.max(0,s.phaseSessions-3)}))}>Stay here a bit longer</button></div>
+  </section>}
+  <section className="card p-4">
+   <div className="flex justify-between items-baseline mb-3"><h2 className="font-bold">This week</h2><span className="text-xs text-white/50">Both routines in a day = Daily Flow</span></div>
+   <Week days={st.days}/>
+  </section>
+  <section className="card p-4">
+   <div className="flex items-center gap-2 font-bold"><Activity size={18} className="ta"/>{ph.name} phase</div>
+   <p className="text-sm text-white/65 mt-1">{ph.desc} {ph.need?`${Math.min(st.phaseSessions,ph.need)} of ${ph.need} sessions toward the next phase.`:""}</p>
+   {ph.need&&<div className="h-2 rounded-full bg-white/10 mt-2 overflow-hidden"><div className="h-full bgb" style={{width:Math.min(100,st.phaseSessions/ph.need*100)+"%"}}/></div>}
+   <button className="btn btn-g w-full mt-3" onClick={()=>launch("recovery-direct")}><Leaf size={18}/>Recovery session (flare-up day)</button>
+  </section>
+ </div>}
+
+/* ---------- Skill tree ---------- */
+function SkillTree({st,set}){return <div className="space-y-3">
+ <div><h1 className="fd text-3xl leading-[1.05]">Skill tree</h1><p className="text-white/60 mt-1">Milestones unlock new breaking drills. Pick which drill fills the skill slot in your evening routine.</p></div>
+ <div className="relative pl-6">
+  <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-white/10" aria-hidden="true"/>
+  {SKILLS.map(sk=>{const un=st.unlocked.includes(sk.id);const ex=EX[sk.drill];const active=st.activeSkill===sk.drill;
+   return <div key={sk.id} className="relative mb-3">
+    <div className={"absolute -left-6 top-5 w-6 h-6 rounded-full grid place-items-center border-2 "+(un?"bga bda text-black":"bg-[var(--bg)] border-white/20 text-white/40")}>{un?<Check size={14}/>:<Lock size={12}/>}</div>
+    <div className={"card p-4 "+(active?"glow":"")+(un?"":" opacity-70")}>
+     <div className="flex items-start justify-between gap-2"><div><div className="fd text-lg">{sk.name}</div><div className="text-sm text-white/60">{sk.desc}</div></div>
+      {un?(active?<span className="text-xs px-2 py-1 rounded-full bga text-black font-bold whitespace-nowrap">Active</span>
+        :<button className="btn btn-g !min-h-[40px] text-sm whitespace-nowrap" onClick={()=>set(s=>({...s,activeSkill:sk.drill}))}>Use tonight</button>)
+       :<span className="text-xs text-white/50 flex items-center gap-1 whitespace-nowrap"><Lock size={12}/>Locked</span>}</div>
+     <div className="text-xs mt-2 text-white/50">{un?`Drill: ${ex.name} · ${doseText(ex,st.phase)}`:`Unlock: ${reqText(sk.req)}`}</div>
+    </div></div>})}
+ </div>
+ <p className="text-xs text-white/45">Progress: {st.counts.morning} morning, {st.counts.evening} evening and {st.counts.recovery} recovery sessions. Freeze preps always keep your feet or knees on the floor; full freezes come once these feel easy.</p>
+</div>}
+
+/* ---------- Shop ---------- */
+function Shop({st,set,toast}){const [name,setName]=useState("");const [price,setPrice]=useState("");
+ const buy=(cost,fn,label)=>{if(st.coins<cost){toast("Not enough Groove Coins yet");return}set(s=>fn({...s,coins:s.coins-cost}));toast(label)};
+ return <div className="space-y-5">
+  <div className="flex items-end justify-between gap-3"><div><h1 className="fd text-3xl leading-[1.05]">Reward shop</h1><p className="text-white/60 mt-1">Spend the coins you earn from workouts.</p></div>
+   <div className="card px-4 py-2 flex items-center gap-2 tb fd text-xl"><Coins size={20}/>{st.coins}</div></div>
+
+  <section><h2 className="font-bold mb-2 flex items-center gap-2"><Gift size={18} className="tc"/>Your real-world rewards</h2>
+   <div className="space-y-2">{st.rewards.map(r=><div key={r.id} className="card p-3 flex items-center gap-3">
+    <div className="flex-1"><div className="font-semibold">{r.name}</div><div className="text-sm tb">{r.price} coins</div></div>
+    <button className="btn btn-b !min-h-[40px]" onClick={()=>buy(r.price,s=>({...s,redeemed:[{id:uid(),name:r.name,price:r.price,date:dayKey()},...s.redeemed]}),`Redeemed: ${r.name}. Enjoy it!`)}>Redeem</button>
+    <button className="btn btn-g !px-3 !min-h-[40px]" aria-label={"Delete "+r.name} onClick={()=>set(s=>({...s,rewards:s.rewards.filter(x=>x.id!==r.id)}))}><Trash2 size={16}/></button>
+   </div>)}</div>
+   <form className="card p-3 mt-2 grid grid-cols-[minmax(0,1fr)_6rem_auto] gap-2" onSubmit={e=>{e.preventDefault();const p=parseInt(price,10);if(!name.trim()||!(p>0))return;set(s=>({...s,rewards:[...s.rewards,{id:uid(),name:name.trim().slice(0,60),price:p}]}));setName("");setPrice("")}}>
+    <input id="rw-name" aria-label="Reward name" className="rounded-xl bg-white/5 border border-white/10 px-3 min-h-[44px]" placeholder="e.g. New sneakers" value={name} onChange={e=>setName(e.target.value)}/>
+    <input id="rw-price" aria-label="Coin price" type="number" min="1" inputMode="numeric" className="rounded-xl bg-white/5 border border-white/10 px-3 min-h-[44px]" placeholder="Coins" value={price} onChange={e=>setPrice(e.target.value)}/>
+    <button className="btn btn-a !px-3" aria-label="Add reward"><Plus size={18}/></button>
+   </form>
+  </section>
+
+  <section><h2 className="font-bold mb-2 flex items-center gap-2"><Sparkles size={18} className="ta"/>Themes</h2>
+   <div className="grid grid-cols-2 gap-2">{THEMES.map(t=>{const own=st.ownedThemes.includes(t.id);const on=st.theme===t.id;
+    return <button key={t.id} className={"card p-3 text-left "+(on?"glow":"")} onClick={()=>own?set(s=>({...s,theme:t.id})):buy(t.price,s=>({...s,ownedThemes:[...s.ownedThemes,t.id],theme:t.id}),`Theme unlocked: ${t.name}`)}>
+     <div className="flex gap-1 mb-2">{[t.a,t.b,t.c].map(c=><span key={c} className="w-6 h-6 rounded-full" style={{background:c}}/>)}</div>
+     <div className="font-semibold">{t.name}</div><div className="text-xs text-white/55">{on?"In use":own?"Owned · tap to use":`${t.price} coins`}</div></button>})}</div>
+  </section>
+
+  <section><h2 className="font-bold mb-2 flex items-center gap-2"><Award size={18} className="tc"/>Badges</h2>
+   <div className="grid grid-cols-2 gap-2">{BADGES.map(b=>{const own=st.badges.includes(b.id);const I=ICONS[b.icon];
+    return <button key={b.id} disabled={own} className="card p-3 text-left disabled:opacity-100" onClick={()=>buy(b.price,s=>({...s,badges:[...s.badges,b.id]}),`Badge earned: ${b.name}`)}>
+     <I size={22} className={own?"tc":"text-white/40"}/><div className="font-semibold mt-1">{b.name}</div><div className="text-xs text-white/55">{own?"Owned · shown on your dashboard":`${b.price} coins`}</div></button>})}</div>
+  </section>
+
+  {st.redeemed.length>0&&<section><h2 className="font-bold mb-2">Redeemed</h2>
+   <div className="card divide-y divide-white/5">{st.redeemed.slice(0,12).map(r=><div key={r.id} className="p-3 flex justify-between text-sm"><span>{r.name}</span><span className="text-white/50">{r.date} · {r.price}</span></div>)}</div></section>}
+ </div>}
+
+/* ---------- Goals ---------- */
+function goalRoutine(goal,gs){const sg=goal.stages[gs.stage];return {name:`${goal.name} · ${sg.name}`,ids:sg.ids,goalId:goal.id}}
+function GoalPanel({st,set,go}){const [pick,setPick]=useState(false);const goal=GOALS.find(g=>g.id===st.goal);
+ if(!goal||pick)return <section><h2 className="font-bold mb-1">Goal paths</h2><p className="text-sm text-white/60 mb-2">Pick an end goal. Each path has 4 stages that start at ground zero, and you move up only when you say so.</p>
+  <div className="grid sm:grid-cols-2 gap-2">{GOALS.map(g=>{const gs=(st.goals||{})[g.id];return <button key={g.id} className={"card p-4 text-left "+(st.goal===g.id?"glow":"")} onClick={()=>{set(s=>({...s,goal:g.id,focus:{type:"goal",id:g.id},homeSel:"focus",goals:{...(s.goals||{}),[g.id]:(s.goals||{})[g.id]||{stage:0,sessions:0}}}));setPick(false)}}>
+   <div className="fd text-lg">{g.name}</div><div className="text-sm text-white/60 mt-1">{g.blurb}</div>
+   <div className="text-xs mt-2 ta">{gs?`Stage ${gs.stage+1} of 4 · tap to continue`:"Choose this goal"}</div></button>})}</div>
+  {goal&&<button className="btn btn-g mt-2" onClick={()=>setPick(false)}>Cancel</button>}</section>;
+ const gs=(st.goals||{})[goal.id]||{stage:0,sessions:0};const sg=goal.stages[gs.stage];const last=st.feel.slice(-2);
+ const ready=sg.need&&gs.sessions>=sg.need&&!last.includes("hard");
+ const upd=f=>set(s=>({...s,goals:{...(s.goals||{}),[goal.id]:f(gs)}}));
+ return <section className="card p-5 glow">
+  <div className="flex items-start justify-between gap-2"><div><div className="text-xs text-white/55 flex items-center gap-1"><Trophy size={14} className="tc"/>Goal path</div><div className="fd text-2xl leading-tight">{goal.name}</div></div>
+   <div className="flex flex-wrap gap-2 justify-end"><FocusBtn st={st} set={set} type="goal" id={goal.id}/><button className="btn btn-g !min-h-[40px] text-sm" onClick={()=>setPick(true)}>Change goal</button></div></div>
+  <ol className="grid grid-cols-4 gap-1.5 mt-4">{goal.stages.map((x,k)=><li key={k} className={"rounded-xl p-2 text-center text-xs "+(k<gs.stage?"bgb text-black font-bold":k===gs.stage?"border bda ta font-bold":"bg-white/5 text-white/45")}>
+   <div>{k<gs.stage?<Check size={14} className="inline"/>:k+1}</div><div className="leading-tight mt-0.5">{x.name}</div></li>)}</ol>
+  <div className="mt-4 font-semibold">Stage {gs.stage+1}: {sg.focus}</div>
+  <div className="flex flex-wrap gap-1.5 mt-2">{sg.ids.map((id,k)=><span key={k} className="text-xs px-2 py-1 rounded-full bg-white/5 text-white/75">{EX[id].name}</span>)}</div>
+  {sg.need&&<><div className="text-xs text-white/55 mt-3">{Math.min(gs.sessions,sg.need)} of {sg.need} sessions toward the next stage</div>
+   <div className="h-2 rounded-full bg-white/10 mt-1 overflow-hidden"><div className="h-full bgc" style={{width:Math.min(100,gs.sessions/sg.need*100)+"%"}}/></div></>}
+  <p className="text-xs tc mt-3 flex gap-1.5"><AlertTriangle size={14} className="shrink-0 mt-0.5"/>{goal.caution}</p>
+  {ready&&<div className="rounded-2xl p-3 mt-3 bg-white/5 rise"><div className="font-bold tb">Ready for stage {gs.stage+2}: {goal.stages[gs.stage+1].name}?</div>
+   <p className="text-sm text-white/65 mt-1">Only move on if every drill in this stage feels controlled and pain-free.</p>
+   <div className="flex gap-2 mt-2"><button className="btn btn-b" onClick={()=>upd(g=>({stage:g.stage+1,sessions:0}))}>Move up</button><button className="btn btn-g" onClick={()=>upd(g=>({...g,sessions:Math.max(0,g.sessions-3)}))}>Not yet</button></div></div>}
+  <div className="flex flex-wrap gap-2 mt-4"><button className="btn btn-a" onClick={()=>go(goalRoutine(goal,gs))}><Play size={18}/>Start stage {gs.stage+1} workout</button>
+   {gs.stage>0&&<button className="btn btn-g" onClick={()=>upd(g=>({stage:g.stage-1,sessions:0}))}><ChevronLeft size={18}/>Drop back a stage</button>}</div>
+ </section>}
+
+/* ---------- Routines ---------- */
+const PICK=Object.keys(EX);
+const AREAS=[...new Set(PICK.map(id=>EX[id].area))];
+function FocusBtn({st,set,type,id}){const on=st.focus&&st.focus.type===type&&st.focus.id===id;
+ return <button className={"btn "+(on?"btn-b":"btn-g")} onClick={()=>set(s=>({...s,focus:on?null:{type,id},homeSel:on?s.homeSel:"focus"}))} aria-pressed={on}><Star size={16}/>{on?"Your focus":"Set as focus"}</button>}
+function RoutineCard({r,st,go,children}){const valid=r.ids.filter(id=>EX[id]);const mins=estMinutes(valid,st.phase,20);
+ return <div className="card p-4">
+  <div className="flex items-start justify-between gap-3"><div>{(r.cat||r.level)&&<div className="text-xs text-white/50 mb-1">{[CATS.find(c=>c.id===r.cat)?.name,r.level].filter(Boolean).join(" · ")}</div>}<div className="fd text-lg leading-tight">{r.name}</div>{r.desc&&<div className="text-sm text-white/60 mt-1">{r.desc}</div>}</div>
+   <span className="text-xs text-white/55 flex items-center gap-1 whitespace-nowrap"><Timer size={14}/>~{mins} min</span></div>
+  <div className="flex flex-wrap gap-1.5 mt-3">{valid.map((id,k)=><span key={k} className={"text-xs px-2 py-1 rounded-full bg-white/5 "+(EX[id].tag==="KOT"?"tb":EX[id].tag==="Break"?"tc":"text-white/75")}>{EX[id].name}</span>)}</div>
+  <div className="flex flex-wrap gap-2 mt-3"><button className="btn btn-a" disabled={!valid.length} onClick={()=>go({...r,ids:valid})}><Play size={18}/>Start</button>{children}</div>
+ </div>}
+
+function Builder({init,st,onSave,onCancel}){const [name,setName]=useState(init?.name||"");const [ids,setIds]=useState(init?.ids||[]);const [q,setQ]=useState("");const [area,setArea]=useState("All");const [cat,setCat]=useState(init?.cat||"strength");
+ const list=PICK.filter(id=>(area==="All"||EX[id].area===area)&&EX[id].name.toLowerCase().includes(q.toLowerCase()));
+ const move=(k,d)=>setIds(a=>{const b=[...a];const j=k+d;if(j<0||j>=b.length)return a;[b[k],b[j]]=[b[j],b[k]];return b});
+ return <Modal label="Routine builder" onClose={onCancel}>
+  <div className="flex items-center justify-between mb-3"><h2 className="fd text-xl">{init?.id?"Edit routine":"New routine"}</h2><button className="btn btn-g !px-3" onClick={onCancel} aria-label="Close"><X size={18}/></button></div>
+  <label htmlFor="rb-name" className="font-semibold text-sm">Name</label>
+  <input id="rb-name" className="w-full rounded-xl bg-white/5 border border-white/10 px-3 min-h-[44px] mt-1 mb-4" placeholder="e.g. Lunch-break hips" value={name} maxLength={40} onChange={e=>setName(e.target.value)}/>
+  <label htmlFor="rb-cat" className="font-semibold text-sm">Category</label>
+  <select id="rb-cat" className="w-full rounded-xl bg-[#1e2127] border border-white/10 px-3 min-h-[44px] mt-1 mb-4" value={cat} onChange={e=>setCat(e.target.value)}>{CATS.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+  <div className="flex justify-between items-baseline"><span className="font-semibold text-sm">Your exercises ({ids.length})</span>{ids.length>0&&<span className="text-xs text-white/50">~{estMinutes(ids,st.phase,20)} min at your phase</span>}</div>
+  {ids.length===0?<p className="text-sm text-white/50 my-2">Add exercises from the list below.</p>:
+  <ol className="space-y-1.5 my-2">{ids.map((id,k)=><li key={k+id} className="flex items-center gap-1 bg-white/5 rounded-xl pl-3 pr-1 py-1">
+   <span className="text-white/40 text-sm w-5">{k+1}</span><span className="flex-1 text-sm"><b className="font-semibold">{EX[id].name}</b><span className="block text-xs text-white/50">{doseText(EX[id],st.phase)}</span></span>
+   <button className="btn btn-g !px-2 !min-h-[40px]" aria-label="Move up" onClick={()=>move(k,-1)}><ArrowUp size={16}/></button>
+   <button className="btn btn-g !px-2 !min-h-[40px]" aria-label="Move down" onClick={()=>move(k,1)}><ArrowDown size={16}/></button>
+   <button className="btn btn-g !px-2 !min-h-[40px]" aria-label="Remove" onClick={()=>setIds(a=>a.filter((_,j)=>j!==k))}><X size={16}/></button></li>)}</ol>}
+  <div className="mt-4 font-semibold text-sm">Add exercises</div>
+  <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 mt-1">
+   <div className="relative"><Search size={16} className="absolute left-3 top-3.5 text-white/40"/><input id="rb-q" aria-label="Search exercises" className="w-full rounded-xl bg-white/5 border border-white/10 pl-9 pr-3 min-h-[44px]" placeholder="Search" value={q} onChange={e=>setQ(e.target.value)}/></div>
+   <select id="rb-area" aria-label="Filter by area" className="rounded-xl bg-[#1e2127] border border-white/10 px-2 min-h-[44px]" value={area} onChange={e=>setArea(e.target.value)}><option>All</option>{AREAS.map(a=><option key={a}>{a}</option>)}</select>
+  </div>
+  <div className="max-h-64 overflow-y-auto mt-2 space-y-1 pr-1">{list.map(id=>{const n=ids.filter(x=>x===id).length;return <button key={id} className="w-full flex items-center gap-2 text-left rounded-xl px-3 py-2 min-h-[44px] bg-white/[.03] hover:bg-white/10" onClick={()=>setIds(a=>[...a,id])}>
+   <Plus size={16} className="ta shrink-0"/><span className="flex-1 text-sm">{EX[id].name}<span className="block text-xs text-white/45">{EX[id].area}{TAGS[EX[id].tag]?" · "+TAGS[EX[id].tag][0]:""}</span></span>{n>0&&<span className="text-xs tb">×{n}</span>}</button>})}
+   {list.length===0&&<p className="text-sm text-white/50 p-2">No matches.</p>}</div>
+  <div className="grid grid-cols-2 gap-2 mt-4"><button className="btn btn-g" onClick={onCancel}>Cancel</button>
+   <button className="btn btn-a" disabled={!name.trim()||!ids.length} style={{opacity:!name.trim()||!ids.length?.5:1}} onClick={()=>onSave({id:init?.id||uid(),name:name.trim(),ids,cat})}><Check size={18}/>Save</button></div>
+  <p className="text-xs text-white/45 mt-3">Each exercise still has its gentler swap in the player. Tip: start with mobility, put strength in the middle, end with a cooldown.</p>
+ </Modal>}
+
+function Routines({st,set,toast,go}){const [edit,setEdit]=useState(null);const [del,setDel]=useState(null);const [f,setF]=useState("all");
+ const custom=(st.custom||[]).filter(r=>f==="all"||r.cat===f);const allCustom=st.custom||[];
+ const saveR=r=>{set(s=>{const c=s.custom||[];return {...s,custom:c.some(x=>x.id===r.id)?c.map(x=>x.id===r.id?r:x):[...c,r]}});setEdit(null);toast("Routine saved")};
+ return <div className="space-y-5">
+  <div><h1 className="fd text-3xl leading-[1.05]">Routines</h1><p className="text-white/60 mt-1">Goal paths and bonus sessions for any time of day. They earn XP and coins. Your morning and evening routines still drive your streak and phase.</p></div>
+  <GoalPanel st={st} set={set} go={go}/>
+  <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4" role="tablist" aria-label="Routine categories">
+   {[{id:"all",name:"All",icon:"Star"},...CATS].map(c=>{const I=ICONS[c.icon];const n=PREBUILT.filter(r=>c.id==="all"||r.cat===c.id).length+allCustom.filter(r=>c.id==="all"||r.cat===c.id).length;
+    return <button key={c.id} role="tab" aria-selected={f===c.id} onClick={()=>setF(c.id)} className={"btn !min-h-[40px] !px-3 text-sm whitespace-nowrap shrink-0 "+(f===c.id?"btn-a":"btn-g")}><I size={15}/>{c.name}<span className="opacity-60">{n}</span></button>})}
+  </div>
+  <section><div className="flex items-center justify-between mb-2"><h2 className="font-bold">My routines</h2><button className="btn btn-b !min-h-[40px]" onClick={()=>setEdit({})}><Plus size={18}/>New routine</button></div>
+   {allCustom.length===0?<button className="card p-5 w-full text-left border-dashed" onClick={()=>setEdit({})}><div className="font-semibold">Build your own routine</div><div className="text-sm text-white/55 mt-1">Pick exercises from the library, put them in order and save it. You can also copy a pre-built routine below and tweak it.</div></button>:
+   <div className="space-y-2">{custom.map(r=><RoutineCard key={r.id} r={r} st={st} go={go}>
+    <FocusBtn st={st} set={set} type="routine" id={r.id}/><button className="btn btn-g" onClick={()=>setEdit(r)}><Pencil size={16}/>Edit</button>
+    {del===r.id?<><button className="btn btn-c" onClick={()=>{set(s=>({...s,custom:(s.custom||[]).filter(x=>x.id!==r.id)}));setDel(null)}}>Delete it</button><button className="btn btn-g" onClick={()=>setDel(null)}>Keep</button></>
+     :<button className="btn btn-g !px-3" aria-label={"Delete "+r.name} onClick={()=>setDel(r.id)}><Trash2 size={16}/></button>}
+   </RoutineCard>)}</div>}
+  </section>
+  {allCustom.length>0&&custom.length===0&&<p className="text-sm text-white/50 -mt-3">None of your routines are in this category.</p>}
+  {CATS.filter(c=>f==="all"||c.id===f).map(c=>{const rs=PREBUILT.filter(r=>r.cat===c.id);if(!rs.length)return null;const I=ICONS[c.icon];return <section key={c.id}>
+   <h2 className="font-bold mb-2 flex items-center gap-2"><I size={18} className="ta"/>{c.name}</h2><div className="space-y-2">
+   {rs.map(r=><RoutineCard key={r.id} r={r} st={st} go={go}><FocusBtn st={st} set={set} type="routine" id={r.id}/><button className="btn btn-g" onClick={()=>setEdit({name:r.name+" (my version)",ids:r.ids,cat:r.cat})}><Copy size={16}/>Copy & edit</button></RoutineCard>)}
+  </div></section>})}
+  {edit&&<Builder init={edit} st={st} onSave={saveR} onCancel={()=>setEdit(null)}/>}
+ </div>}
+
+/* ---------- Library ---------- */
+function Library({st}){const [open,setOpen]=useState(null);
+ const groups=[["Morning · Wake & Mobilize",MORNING],["Evening · Build & Decompress",EVENING.filter(x=>x!=="SKILL")],["Breaking skill drills",SKILLS.map(s=>s.drill).filter(d=>d!=="toprock")],["Recovery session",RECOVERY],
+  ...[["Animal movement","Animal"],["Meditation","Mind"],["Stretching","Stretch"],["Pull-up bar","Bar"],["Parallettes","Bars"],["Bodyweight (no equipment)","BW"],["Goal path drills","Goal"]].map(([n,t])=>[n,Object.keys(EX).filter(id=>EX[id].tag===t)])];
+ return <div className="space-y-5">
+  <div><h1 className="fd text-3xl leading-[1.05]">Exercise library</h1><p className="text-white/60 mt-1">Every exercise with its dose for your current phase, form cues and gentler swap.</p></div>
+  {groups.map(([g,ids])=><section key={g}><h2 className="font-bold mb-2">{g}</h2><div className="space-y-2">
+   {ids.map(id=>{const ex=EX[id];const k=g+id;const isOpen=open===k;return <div key={k} className="card">
+    <button className="w-full p-4 flex items-center gap-3 text-left min-h-[44px]" aria-expanded={isOpen} onClick={()=>setOpen(isOpen?null:k)}>
+     <div className="flex-1"><div className="font-semibold">{ex.name}</div><div className="text-xs text-white/55">{ex.area} · {doseText(ex,st.phase)}{TAGS[ex.tag]?" · "+TAGS[ex.tag][0]:""}</div></div>
+     <ChevronRight size={18} className={"transition "+(isOpen?"rotate-90":"")}/></button>
+    {isOpen&&<div className="px-4 pb-4 text-sm space-y-2 rise">
+     <div className="rounded-2xl bg-[#101216] border border-white/5 overflow-hidden max-w-sm"><Demo id={id} className="w-full h-auto block"/></div>
+     <VideoLink ex={ex}/>
+     <ul className="space-y-1">{ex.cues.map((c,j)=><li key={j} className="flex gap-2"><Check size={14} className="ta mt-1 shrink-0"/>{c}</li>)}</ul>
+     {ex.hold&&<p className="tb">{ex.hold}</p>}
+     <p className="text-white/75"><b>Why:</b> {ex.why}</p><p className="tc"><b>Watch out:</b> {ex.avoid}</p>
+     {ex.alt&&<p className="ta"><b>Gentler swap:</b> {EX[ex.alt].name}</p>}
+    </div>}
+   </div>})}</div></section>)}
+ </div>}
+
+/* ---------- Settings ---------- */
+function SettingsView({st,set,toast}){const [confirm,setConfirm]=useState(false);
+ return <div className="space-y-4">
+  <h1 className="fd text-3xl leading-[1.05]">Settings</h1>
+  <section className="card p-4 space-y-3">
+   <div className="flex items-center justify-between"><span className="font-semibold">Sound cues</span>
+    <button className="btn btn-g" onClick={()=>{set(s=>({...s,sound:!s.sound}));beep()}}>{st.sound?<><Volume2 size={18}/>On</>:<><VolumeX size={18}/>Off</>}</button></div>
+   {["morning","evening"].map(k=><div key={k}><label htmlFor={"rest-"+k} className="flex justify-between font-semibold"><span>Rest between exercises ({k})</span><span className="ta">{st.rest[k]}s</span></label>
+    <input id={"rest-"+k} type="range" min="5" max="60" step="5" value={st.rest[k]} onChange={e=>{const v=+e.target.value;set(s=>({...s,rest:{...s.rest,[k]:v}}))}}/></div>)}
+  </section>
+  <section className="card p-4"><div className="font-semibold mb-2">Training phase</div>
+   <div className="grid grid-cols-2 gap-2">{PHASES.map((p,j)=><button key={p.name} className={"btn "+(st.phase===j?"btn-a":"btn-g")} onClick={()=>set(s=>({...s,phase:j,phaseSessions:0}))}>{j+1}. {p.name}</button>)}</div>
+   <p className="text-xs text-white/50 mt-2">Drop back a phase any time a flare-up makes the current doses feel hard.</p></section>
+  <section className="card p-4"><div className="font-semibold">Your data</div>
+   <p className="text-sm text-white/60 mt-1">Progress is saved in this browser on this device.</p>
+   {!confirm?<button className="btn btn-g mt-3" onClick={()=>setConfirm(true)}><RotateCcw size={18}/>Reset all progress</button>
+    :<div className="flex gap-2 mt-3"><button className="btn btn-c" onClick={()=>{set(()=>({...DEFAULT}));setConfirm(false);toast("Progress reset")}}>Yes, reset everything</button><button className="btn btn-g" onClick={()=>setConfirm(false)}>Cancel</button></div>}
+  </section>
+  <p className="text-xs text-white/45">Exercises draw on McGill's Big 3 for back health, rotator cuff and scapular rehab drills used in shoulder impingement programmes, knees-over-toes regressions (tibialis raises, backwards walking, supported split squats) and beginner breaking conditioning. This is general fitness guidance, not medical advice.</p>
+ </div>}
+
+/* ---------- App ---------- */
+function App(){
+ const [st,setSt]=useState(load);const [tab,setTab]=useState("home");const [check,setCheck]=useState(null);const [session,setSession]=useState(null);
+ const [result,setResult]=useState(null);const [confetti,setConfetti]=useState(0);const [msg,setMsg]=useState("");
+ const set=useCallback(f=>setSt(s=>f(s)),[]);
+ useEffect(()=>{save(st);window.claude?.hot?.snapshot?.(()=>st)},[st]);
+ useEffect(()=>{const t=THEMES.find(x=>x.id===st.theme)||THEMES[0];const r=document.documentElement.style;r.setProperty("--a",t.a);r.setProperty("--b",t.b);r.setProperty("--c",t.c)},[st.theme]);
+ const toast=m=>{setMsg(m);clearTimeout(toast.h);toast.h=setTimeout(()=>setMsg(""),2600)};
+
+ function launch(slot){if(slot==="recovery-direct"){const h=new Date().getHours();setSession({slot:h<14?"morning":"evening",variant:"recovery",ci:null});return}setCheck({slot})}
+ function launchRoutine(r){setCheck({slot:"extra",title:r.name,ids:r.ids,goalId:r.goalId})}
+ function start(choice,ci){const {slot,title,ids,goalId}=check;setCheck(null);
+  if(choice==="recovery")setSession({slot:slot==="extra"?"extra":slot,variant:"recovery",ci});else setSession({slot,variant:"full",ci,title,ids,goalId});}
+ function finish({completed,total,swaps}){const {slot,variant,ci}=session;const k=dayKey();
+  const extra=slot==="extra";const prevDay=st.days[k]||{};const already=extra||prevDay[slot];const other=slot==="morning"?"evening":"morning";
+  const flow=!already&&!!prevDay[other];
+  let xp=completed*10+(completed===total?50:20);let coins=Math.round(xp/5);if(flow){xp*=2;coins*=2}
+  const oldRank=rankOf(st.xp);
+  const ns={...st,xp:st.xp+xp,coins:st.coins+coins,days:extra?{...st.days,[k]:{...prevDay,extra:(prevDay.extra||0)+1}}:{...st.days,[k]:{...prevDay,[slot]:true}},
+   counts:(()=>{const c=extra?"extra":variant==="recovery"?"recovery":slot;return {...st.counts,[c]:(st.counts[c]||0)+1}})(),
+   phaseSessions:variant==="recovery"||extra?st.phaseSessions:st.phaseSessions+1,
+   log:[...st.log.slice(-60),{date:k,slot,variant,xp,coins,ci,swaps}]};
+  if(session.goalId&&variant!=="recovery"){const g=(st.goals||{})[session.goalId]||{stage:0,sessions:0};ns.goals={...(st.goals||{}),[session.goalId]:{...g,sessions:g.sessions+1}}}
+  const unlocks=[];SKILLS.forEach(sk=>{if(!ns.unlocked.includes(sk.id)&&skillReady(sk,ns)){ns.unlocked=[...ns.unlocked,sk.id];ns.activeSkill=sk.drill;unlocks.push(sk.name)}});
+  // second pass for chained unlocks
+  SKILLS.forEach(sk=>{if(!ns.unlocked.includes(sk.id)&&skillReady(sk,ns)){ns.unlocked=[...ns.unlocked,sk.id];ns.activeSkill=sk.drill;unlocks.push(sk.name)}});
+  const nr=rankOf(ns.xp);setSt(ns);setSession(null);setConfetti(c=>c+1);beep(784,.12);setTimeout(()=>beep(1046,.25),140);
+  setResult({xp,coins,flow,rankUp:nr>oldRank?RANKS[nr].n:null,unlocks,slot:extra?"recovery":variant==="recovery"?"recovery":slot,other,extra});}
+ function feel(f){set(s=>({...s,feel:[...s.feel.slice(-9),f]}));setResult(null);
+  if(f==="hard")toast("Noted. Use the gentler swaps next time, or drop back a phase in Settings.");else if(f==="easy")toast("Nice. Keep the form crisp; the next phase comes with time.");}
+
+ const tabs=[["home","Home",Home],["routines","Routines",ListChecks],["skills","Skills",GitBranch],["shop","Shop",ShoppingBag],["library","Library",BookOpen]];
+ return <div className="min-h-screen grid-bg pb-24">
+  <header className="max-w-3xl mx-auto px-4 pt-5 pb-3 flex items-center justify-between">
+   <div className="fd text-2xl"><span className="ta">Flu</span>idity</div>
+   <div className="flex items-center gap-3 text-sm"><span className="flex items-center gap-1 tc"><Flame size={16}/>{streakOf(st.days)}</span><span className="flex items-center gap-1 tb"><Coins size={16}/>{st.coins}</span>
+    <button className={"btn btn-g !px-3 !min-h-[40px] "+(tab==="settings"?"ta":"")} aria-label="Settings" onClick={()=>setTab("settings")}><Settings size={18}/></button></div>
+  </header>
+  <main className="max-w-3xl mx-auto px-4">
+   {tab==="home"&&<Dashboard st={st} set={set} launch={launch} goTo={setTab} goRoutine={launchRoutine}/>}
+   {tab==="routines"&&<Routines st={st} set={set} toast={toast} go={launchRoutine}/>}
+   {tab==="skills"&&<SkillTree st={st} set={set}/>}
+   {tab==="shop"&&<Shop st={st} set={set} toast={toast}/>}
+   {tab==="library"&&<Library st={st}/>}
+   {tab==="settings"&&<SettingsView st={st} set={set} toast={toast}/>}
+  </main>
+  <nav className="fixed bottom-0 inset-x-0 z-20 bg-[var(--bg)]/90 backdrop-blur border-t border-white/10" aria-label="Main">
+   <div className="max-w-3xl mx-auto grid grid-cols-5">{tabs.map(([id,n,I])=><button key={id} onClick={()=>setTab(id)} aria-current={tab===id?"page":undefined} className={"flex flex-col items-center gap-0.5 py-2 min-h-[56px] text-[13px] "+(tab===id?"ta":"text-white/55")}><I size={22}/>{n}</button>)}</div>
+  </nav>
+  {check&&<CheckIn slot={check.slot} title={check.title} onClose={()=>setCheck(null)} onStart={(c,ci)=>start(c,ci)}/>}
+  {session&&<Player session={session} st={st} onFinish={finish} onQuit={()=>setSession(null)}/>}
+  {result&&<Finish res={result} onFeel={feel}/>}
+  <Confetti go={confetti}/>
+  {msg&&<div role="status" className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 card px-4 py-3 text-sm rise max-w-[90vw]">{msg}</div>}
+ </div>}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+<script>
+setTimeout(function(){var m=document.getElementById('bootmsg');if(m)m.textContent='Still loading… if this stays, check your connection and reload.';},8000);
+</script>
+</body>
+</html>
