@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fluidity</title>
-<meta name="claude:search" content="Fluidity is a gamified calisthenics and breakdance training app with a short morning mobility routine and an evening strength routine, built for complete beginners. You pick a routine, an end-goal path such as windmills or a first pull-up, or build your own, with categories for strength, flexibility, animal movement, meditation and parallette or pull-up bar work, check in on back and shoulder comfort, follow a guided workout player with timers, form cues and gentler swaps, and earn XP, ranks, streaks and coins to unlock breaking moves and spend in a reward shop. Each exercise has an animated stick-figure demo, and the library, routines, skills and shop have search and filters. The home screen has quick tabs for morning, evening and your current focus. A five-branch skill tree (breaking, calisthenics, parallettes, mobility, animal) unlocks from the exercises you complete and feeds drills into your routines. Dark street-style look with neon accents, like a habit tracker crossed with a fitness game.">
+<meta name="claude:search" content="Fluidity is a calisthenics and breakdance training app with a short morning mobility routine and an evening strength routine, built for complete beginners. You pick a routine, an end-goal path such as windmills or a first pull-up, or build your own, with categories for strength, flexibility, animal movement, meditation and parallette or pull-up bar work, check in on back and shoulder comfort, and follow a guided workout player with timers, form cues and gentler swaps. You log sets, reps, holds and added weight for each exercise, and the app suggests small progressive-overload targets for moves like pull-ups, parallette holds and split squats, holding back when a joint feels sore. A Progress tab shows sessions per week and each exercise's history and best sets. Each exercise has an animated stick-figure demo, and the library, routines, skills and progress pages have search and filters. The home screen has quick tabs for morning, evening and your current focus. A five-branch skill tree (breaking, calisthenics, parallettes, mobility, animal) tracks progressions from the exercises you complete and feeds drills into your routines. Dark street-style look with neon accents, like a training log for a b-boy.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
@@ -954,7 +954,6 @@ const PHASES=[
  {name:"Build",need:10,desc:"Second sets added. Still all pain-free."},
  {name:"Flow",need:null,desc:"Full programme. Keep refining."}];
 
-const RANKS=[{n:"Rookie",xp:0},{n:"Toprocker",xp:1000},{n:"Footwork Specialist",xp:3500},{n:"Freeze Master",xp:8000},{n:"Powermove Legend",xp:16000}];
 
 /* Skill tree: 4 branches. Nodes unlock from sessions, phase, a prerequisite node and,
    most of all, how many times you have completed specific exercises (req.ex). Each branch feeds a slot in a routine. */
@@ -1016,16 +1015,10 @@ const SKILLS=[
 ];
 
 const THEMES=[
- {id:"cyan",name:"Night Cypher",price:0,a:"#22e3f0",b:"#b6ff3b",c:"#ffb020"},
- {id:"lime",name:"Lime Jam",price:150,a:"#b6ff3b",b:"#22e3f0",c:"#ffb020"},
- {id:"amber",name:"Amber Block Party",price:200,a:"#ffb020",b:"#ff5fa2",c:"#22e3f0"},
- {id:"pink",name:"Spray-Can Pink",price:250,a:"#ff5fa2",b:"#ffd23b",c:"#22e3f0"},
-];
-const BADGES=[
- {id:"cardboard",name:"Cardboard Crew",price:60,icon:"Award"},
- {id:"matrat",name:"Mat Rat",price:100,icon:"Star"},
- {id:"spine",name:"Spine Guardian",price:150,icon:"Heart"},
- {id:"cypher",name:"Cypher Royalty",price:400,icon:"Trophy"},
+ {id:"cyan",name:"Night Cypher",a:"#22e3f0",b:"#b6ff3b",c:"#ffb020"},
+ {id:"lime",name:"Lime Jam",a:"#b6ff3b",b:"#22e3f0",c:"#ffb020"},
+ {id:"amber",name:"Amber Block Party",a:"#ffb020",b:"#ff5fa2",c:"#22e3f0"},
+ {id:"pink",name:"Spray-Can Pink",a:"#ff5fa2",b:"#ffd23b",c:"#22e3f0"},
 ];
 const ICONS={Award,Star,Heart,Trophy,Zap,Leaf,Activity,RefreshCw,GitBranch,Music,Moon,Dumbbell};
 const TAGS={KOT:["Knees over toes","--b"],Break:["Breaking","--c"],Mind:["Meditation","--a"],Stretch:["Stretching","--b"],Goal:["Goal drill","--c"],Bar:["Pull-up bar","--a"],Bars:["Parallettes","--a"],BW:["Bodyweight","--a"],Animal:["Animal movement","--b"]};
@@ -1044,23 +1037,15 @@ const addDays=(k,n)=>{const [y,m,d]=k.split("-").map(Number);const t=new Date(y,
 const fmt=s=>`${Math.floor(s/60)}:${pad(Math.max(0,s)%60)}`;
 const uid=()=>Math.random().toString(36).slice(2,9);
 
-const DEFAULT={v:1,xp:0,coins:0,phase:0,phaseSessions:0,counts:{morning:0,evening:0,recovery:0,extra:0},
- days:{},log:[],feel:[],unlocked:["toprock","s-hang","m-squat","a-table"],activeSkill:"toprock",activeStrength:"feetHang",activeMorning:"squatHold",exCount:{},theme:"cyan",ownedThemes:["cyan"],badges:[],
- rewards:[{id:"r1",name:"New sneakers",price:500},{id:"r2",name:"Guilt-free cheat meal",price:150},{id:"r3",name:"Movie night",price:120}],
- redeemed:[],custom:[],goal:null,goals:{},sound:true,rest:{morning:15,evening:25},swaps:{},best:0};
+const DEFAULT={v:1,phase:0,phaseSessions:0,counts:{morning:0,evening:0,recovery:0,extra:0},
+ days:{},log:[],feel:[],unlocked:["toprock","s-hang","m-squat","a-table"],activeSkill:"toprock",activeStrength:"feetHang",activeMorning:"squatHold",exCount:{},theme:"cyan",
+ custom:[],goal:null,goals:{},sound:true,rest:{morning:15,evening:25},swaps:{},hist:{}};
 
 function migrate(s){const st={...DEFAULT,...s,counts:{...DEFAULT.counts,...(s.counts||{})},rest:{...DEFAULT.rest,...(s.rest||{})},exCount:s.exCount||{}};
  const start=SKILLS.filter(k=>!Object.keys(k.req).length).map(k=>k.id);st.unlocked=[...new Set([...(st.unlocked||[]),...start])];return st}
 function load(){try{const raw=localStorage.getItem(KEY);if(raw)return migrate(JSON.parse(raw))}catch(e){}
  const h=window.claude?.hot?.data; if(h&&h.v)return migrate(h); return migrate({});}
 function save(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
-
-const rankOf=xp=>{let i=0;RANKS.forEach((r,j)=>{if(xp>=r.xp)i=j});return i};
-
-function streakOf(days){ // a day counts when both routines are done (Daily Flow)
- let k=dayKey(),n=0; const flow=d=>days[d]&&days[d].morning&&days[d].evening;
- if(!flow(k))k=addDays(k,-1);
- while(flow(k)){n++;k=addDays(k,-1)} return n;}
 
 function reqParts(sk,s){const r=sk.req,ec=s.exCount||{},out=[];
  if(r.morning)out.push({label:"Morning sessions",have:s.counts.morning,need:r.morning});
@@ -1087,12 +1072,45 @@ function fillSlots(ids,st){const map={SKILL:EX[st.activeSkill]?st.activeSkill:"t
 function doseText(ex,phase){const d=ex.dose[Math.min(phase,ex.dose.length-1)];
  const base=d.t?`${d.t}s`:`${d.r} reps`; return `${d.s>1?d.s+" × ":""}${base}${ex.side?" each side":""}`;}
 
-function buildSteps(ids,phase){const steps=[];ids.forEach((id,i)=>{const ex=EX[id];const d=ex.dose[Math.min(phase,ex.dose.length-1)];
+function buildSteps(ids,phase,tf){const steps=[];ids.forEach((id,i)=>{const ex=EX[id];let d=ex.dose[Math.min(phase,ex.dose.length-1)];
+  if(tf){const T=tf(id);d=T.timed?{s:T.s,t:T.v}:{s:T.s,r:T.v}}
   const sides=ex.side?["Left","Right"]:[null];
   for(let s=0;s<d.s;s++)sides.forEach(side=>steps.push({id,exIndex:i,set:s+1,sets:d.s,side,t:d.t||null,r:d.r||null}));});return steps;}
 
 function estMinutes(ids,phase,rest){let sec=0;ids.forEach(id=>{const ex=EX[id];const d=ex.dose[Math.min(phase,ex.dose.length-1)];const n=d.s*(ex.side?2:1);
   sec+=n*(d.t?d.t+5:(d.r*(ex.hold?7:3.5)+5));sec+=rest});return Math.max(1,Math.round(sec/60));}
+
+/* ---------- tracking & progressive overload ----------
+ mode reps: add 1 rep per set each session you hit every set, up to cap. Then, if the exercise can take load, add loadStep kg and drop back to the base reps (double progression).
+ mode hold: add step seconds per session up to cap, then add load if allowed.
+ Targets never rise on a day the related joint check-in is 3+ or after a session you rated "too hard"; two missed sessions in a row step back down. */
+const R_=(cap,j,o={})=>({mode:"reps",cap,joint:j,...o}),H_=(step,cap,j,o={})=>({mode:"hold",step,cap,joint:j,...o});
+const OV={
+ pullUp:R_(8,"shoulder",{load:2.5}),chinNeg:R_(6,"shoulder"),scapPull:R_(12,"shoulder"),tuckRaise:R_(12,"shoulder"),feetHang:H_(5,45,"shoulder"),
+ pSupport:H_(5,45,"shoulder"),pDepress:R_(15,"shoulder"),pTuckPrep:R_(10,"shoulder"),pTuck:H_(2,20,"shoulder"),pLsitOne:H_(2,20,"shoulder"),pPlancheLean:H_(2,20,"shoulder"),pFrog:H_(2,30,"shoulder"),
+ pPush:R_(12,"shoulder"),pPushFull:R_(15,"shoulder"),fullPush:R_(20,"shoulder"),kneePush:R_(15,"shoulder"),inclinePush:R_(15,"shoulder"),wallpush:R_(15,"shoulder"),
+ sideER:R_(15,"shoulder",{load:.5}),proneY:R_(12,"shoulder",{load:.5}),frogLean:H_(2,30,"shoulder"),turtleLean:H_(2,20,"shoulder"),inclinePlank:H_(5,45,"shoulder"),
+ splitsquat:R_(12,"knee",{load:2}),bulgarianSupp:R_(12,"knee",{load:2.5}),revLunge:R_(12,"knee",{load:2}),boxSquat:R_(15,"knee",{load:2.5}),stepUp:R_(12,"knee",{load:2}),sitStand:R_(12,"knee"),
+ tibraise:R_(25,"knee",{load:1}),calfRaise:R_(20,"knee",{load:2.5}),wallSit:H_(5,60,"knee"),squatHold:H_(5,60,"knee"),
+ bridge:R_(15,"back",{load:2.5}),singleBridge:R_(12,"back"),kneePlank:H_(5,45,"back"),fullPlank:H_(5,60,"back"),sideplank:H_(5,40,"back"),hollowTuck:H_(3,30,"back"),
+ beastHold:H_(3,30,"back"),bearCrawl:H_(5,45,"back"),crabHold:H_(3,30,"shoulder"),
+};
+const jointCi=(ov,ci)=>!ci?0:ov.joint==="shoulder"?ci.shoulder:ci.back;
+function targetFor(id,st,ci){const ex=EX[id],d=ex.dose[Math.min(st.phase,ex.dose.length-1)],ov=OV[id];const timed=!!d.t;
+ const base={s:d.s,v:timed?d.t:d.r,kg:0,timed};if(!ov)return {...base,note:null,change:null};
+ const h=(st.hist||{})[id]||[];const last=h[h.length-1];const kg0=last?last.tgt.kg||0:0;
+ if(!last)return {...base,kg:0,note:"First time: start at this level.",change:"new"};
+ const step=ov.mode==="hold"?ov.step:1;const lv=Math.max(base.v,last.tgt.v);
+ const sore=jointCi(ov,ci)>=3,hard=last.f==="hard";
+ const hit=e=>e&&e.sets.length>=e.tgt.s*(ex.side?2:1)&&e.sets.every(x=>x.v>=e.tgt.v);
+ if(sore||hard)return {...base,v:lv,kg:kg0,note:sore?`Holding steady: your ${ov.joint==="shoulder"?"shoulder":"back"} check-in is ${jointCi(ov,ci)} today.`:"Holding steady: last session felt too hard.",change:"hold"};
+ if(hit(last)){if(lv+step<=ov.cap)return {...base,v:lv+step,kg:kg0,note:`You hit every set last time, so +${step}${ov.mode==="hold"?"s":" rep"}.`,change:"up"};
+  if(ov.load)return {...base,v:base.v,kg:+(kg0+ov.load).toFixed(1),note:`Top of the range reached: add ${ov.load} kg and start again at ${base.v}${timed?"s":" reps"}.`,change:"up"};
+  return {...base,v:ov.cap,kg:kg0,note:"Top of the range: time for the next progression in the skill tree.",change:"max"}}
+ const prev=h[h.length-2];if(prev&&!hit(prev)&&lv-step>=base.v)return {...base,v:lv-step,kg:kg0,note:"Missed the target twice, so stepping back a little.",change:"down"};
+ return {...base,v:lv,kg:kg0,note:"Repeat last session's target until every set is complete.",change:"hold"};}
+function bestOf(h){let b=null;(h||[]).forEach(e=>e.sets.forEach(x=>{if(!b||(x.kg||0)>(b.kg||0)||((x.kg||0)===(b.kg||0)&&x.v>b.v))b={...x,d:e.d}}));return b}
+const fmtSet=(x,timed)=>`${x.v}${timed?"s":""}${x.kg?` @ ${x.kg} kg`:""}`;
 
 /* ---------- audio ---------- */
 let AC=null;
@@ -1101,15 +1119,6 @@ function beep(freq=880,dur=.12,vol=.15){try{AC=AC||new (window.AudioContext||win
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 
 /* ---------- confetti ---------- */
-function Confetti({go}){const ref=useRef();
- useEffect(()=>{if(!go)return;if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const c=ref.current,x=c.getContext("2d");let w=c.width=innerWidth,h=c.height=innerHeight;
-  const cs=getComputedStyle(document.documentElement);const cols=[cs.getPropertyValue("--a"),cs.getPropertyValue("--b"),cs.getPropertyValue("--c"),"#ffffff"];
-  const ps=Array.from({length:160},()=>({x:w/2+(Math.random()-.5)*80,y:h*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*6+3,c:cols[Math.random()*4|0],a:Math.random()*6,s:(Math.random()-.5)*.3}));
-  let f=0,raf;const tick=()=>{x.clearRect(0,0,w,h);ps.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.s;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()});
-   if(++f<200)raf=requestAnimationFrame(tick);else x.clearRect(0,0,w,h)};tick();return()=>cancelAnimationFrame(raf)},[go]);
- return <canvas ref={ref} className="fixed inset-0 pointer-events-none z-50" aria-hidden="true"/>;}
-
 /* ---------- exercise demo ---------- */
 const ytUrl=ex=>"https://www.youtube.com/results?search_query="+encodeURIComponent((ex.yt||ex.name.replace(/\(.*?\)/g,"").replace(/[–—]/g," ").trim())+(ex.tag==="Mind"?" guided":" exercise tutorial"));
 function Demo({id,className="",still}){const ref=useRef();
@@ -1150,7 +1159,7 @@ function CheckIn({slot,title,onStart,onClose}){const [back,setBack]=useState(2),
   </div>)}
   {high&&<div className="rounded-2xl p-4 mb-4 border border-[var(--c)]/50 bg-[color-mix(in_srgb,var(--c)_12%,transparent)] rise">
    <div className="flex gap-2 font-bold tc"><AlertTriangle size={20}/>Take it easy today</div>
-   <p className="text-sm text-white/75 mt-1">With a {back>=4?"sore back":"sore shoulder"}, a Recovery session (gentle mobility, no loading) is the smarter choice. It still counts for your streak and earns XP.</p>
+   <p className="text-sm text-white/75 mt-1">With a {back>=4?"sore back":"sore shoulder"}, a Recovery session (gentle mobility, no loading) is the smarter choice. It still goes in your training log.</p>
   </div>}
   <div className="grid gap-2">
    {high&&<button className="btn btn-c w-full" onClick={()=>onStart("recovery",{back,shoulder:sh})}><Leaf size={18}/>Start Recovery session</button>}
@@ -1166,27 +1175,32 @@ function Player({session,st,onFinish,onQuit}){
   return fillSlots(base,st);},[]);
  const [swap,setSwap]=useState({}); // index -> true
  const cur=ids.map((id,i)=>swap[i]&&EX[id].alt?EX[id].alt:id);
- const steps=useMemo(()=>buildSteps(cur,st.phase),[JSON.stringify(cur)]);
+ const tf=useCallback(id=>targetFor(id,st,session.ci),[]);
+ const steps=useMemo(()=>buildSteps(cur,st.phase,tf),[JSON.stringify(cur)]);
+ const [logs,setLogs]=useState({});const [kgs,setKgs]=useState({});const [reps,setReps]=useState(null);
  const [i,setI]=useState(0);const [mode,setMode]=useState("ready"); // ready|work|rest
  const [left,setLeft]=useState(0);const [run,setRun]=useState(false);const [done,setDone]=useState({});const [restFull,setRestFull]=useState(1);const [showWhy,setShowWhy]=useState(false);
  const sound=st.sound;const step=steps[i];const ex=EX[step.id];const restLen=variant==="recovery"?10:(st.rest[slot]??20);
  const next=steps[i+1];const sameEx=next&&next.exIndex===step.exIndex;
 
- useEffect(()=>{if(mode==="ready"){setLeft(step.t||0);setRun(false)}},[i,mode,step.t]);
+ useEffect(()=>{if(mode==="ready"){setLeft(step.t||0);setRun(false);setReps(step.r||null)}},[i,mode,step.t]);
+ const T=tf(step.id);const ov=OV[step.id];const kg=kgs[step.exIndex]??T.kg;
  useEffect(()=>{if(!run)return;const h=setInterval(()=>setLeft(l=>l-1),1000);return()=>clearInterval(h)},[run]);
  useEffect(()=>{if(!run)return;
   if(left<=3&&left>0&&sound)beep(660,.08);
   if(left<=0){setRun(false);if(sound)beep(1046,.35,.2);buzz([120,60,120]);
    if(mode==="work")completeStep();else if(mode==="rest"){setMode("ready");}}},[left,run]);
 
- function completeStep(){const nd={...done,[step.exIndex]:true};setDone(nd);
-  if(i>=steps.length-1){finish(nd);return;}
+ function completeStep(early){const nd={...done,[step.exIndex]:true};setDone(nd);
+  const v=step.t?(early?Math.max(0,step.t-left):step.t):(reps??step.r);
+  const nl={...logs,[step.exIndex]:[...(logs[step.exIndex]||[]),{v,kg:ov&&ov.load?kg:0,side:step.side}]};setLogs(nl);
+  if(i>=steps.length-1){finish(nd,nl);return;}
   const r=sameEx?Math.min(10,restLen):restLen;setI(i+1);setMode("rest");setLeft(r);setRestFull(r);setRun(true);}
  function startWork(){if(sound)beep(880,.1);if(step.t){setMode("work");setLeft(step.t);setRun(true)}else{setMode("work")}}
- function skipEx(){let j=i;while(j<steps.length&&steps[j].exIndex===step.exIndex)j++;if(j>=steps.length){finish(done);return;}setRun(false);setI(j);setMode("ready");}
- function finish(d){onFinish({doneIds:Object.keys(d).flatMap(k=>cur[k]===ids[k]?[cur[k]]:[cur[k],ids[k]]),completed:Object.keys(d).length,total:ids.length,swaps:Object.values(swap).filter(Boolean).length});}
+ function skipEx(){let j=i;while(j<steps.length&&steps[j].exIndex===step.exIndex)j++;if(j>=steps.length){finish(done,logs);return;}setRun(false);setI(j);setMode("ready");}
+ function finish(d,lg){const tracked=Object.keys(lg||{}).map(k=>({id:cur[k],sets:lg[k],tgt:tf(cur[k])}));onFinish({tracked,doneIds:Object.keys(d).flatMap(k=>cur[k]===ids[k]?[cur[k]]:[cur[k],ids[k]]),completed:Object.keys(d).length,total:ids.length,swaps:Object.values(swap).filter(Boolean).length});}
  function toggleSwap(){const ix=step.exIndex;const ns={...swap,[ix]:!swap[ix]};
-  const nc=ids.map((id,k)=>ns[k]&&EX[id].alt?EX[id].alt:id);const nsteps=buildSteps(nc,st.phase);
+  const nc=ids.map((id,k)=>ns[k]&&EX[id].alt?EX[id].alt:id);const nsteps=buildSteps(nc,st.phase,tf);
   setSwap(ns);setRun(false);setMode("ready");setI(Math.max(0,nsteps.findIndex(s=>s.exIndex===ix)));}
 
  const totalEx=ids.length;const exNum=step.exIndex+1;const pct=Math.round(i/steps.length*100);
@@ -1234,13 +1248,22 @@ function Player({session,st,onFinish,onQuit}){
     {ex.hold&&<div className="text-center text-sm tb -mt-2 mb-3">{ex.hold}</div>}
     {ex.breath&&step.t&&<div className="mb-4 text-center">{mode==="work"?<Pacer pat={ex.breath} elapsed={Math.max(0,step.t-left)}/>:<div className="text-sm text-white/60">Pattern: in {ex.breath[0]}{ex.breath[1]?`, hold ${ex.breath[1]}`:""}, out {ex.breath[2]}{ex.breath[3]?`, hold ${ex.breath[3]}`:""}. Start the timer to follow the pacer.</div>}</div>}
 
+    {ov&&<div className="rounded-2xl bg-white/5 p-3 mb-3 text-sm">
+     <div className="flex items-center justify-between gap-2"><span className="font-semibold flex items-center gap-1.5"><TrendingUp size={16} className={T.change==="up"?"tb":T.change==="down"?"tc":"ta"}/>Target {T.s}×{T.v}{T.timed?"s":""}{ex.side?" each side":""}{T.kg?` @ ${T.kg} kg`:""}</span>
+      {(()=>{const b=bestOf((st.hist||{})[step.id]);return b?<span className="text-xs text-white/50">Best {fmtSet(b,T.timed)}</span>:null})()}</div>
+     {T.note&&<div className="text-xs text-white/60 mt-1">{T.note}</div>}
+     {(!step.t||ov.load)&&<div className="grid grid-cols-2 gap-2 mt-3">
+      {!step.t&&<div><div className="text-xs text-white/50 mb-1">Reps done</div><div className="flex items-center gap-1"><button className="btn btn-g !px-3 !min-h-[40px]" aria-label="One fewer rep" onClick={()=>setReps(r=>Math.max(0,(r??step.r)-1))}>−</button><span className="fd text-xl w-10 text-center">{reps??step.r}</span><button className="btn btn-g !px-3 !min-h-[40px]" aria-label="One more rep" onClick={()=>setReps(r=>(r??step.r)+1)}>+</button></div></div>}
+      {ov.load&&<div><div className="text-xs text-white/50 mb-1">Added load (kg)</div><div className="flex items-center gap-1"><button className="btn btn-g !px-3 !min-h-[40px]" aria-label="Less load" onClick={()=>setKgs(o=>({...o,[step.exIndex]:Math.max(0,+(kg-ov.load).toFixed(1))}))}>−</button><span className="fd text-xl w-12 text-center">{kg}</span><button className="btn btn-g !px-3 !min-h-[40px]" aria-label="More load" onClick={()=>setKgs(o=>({...o,[step.exIndex]:+(kg+ov.load).toFixed(1)}))}>+</button></div></div>}
+     </div>}
+    </div>}
     <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
      {step.t?(mode==="work"?<button className="btn btn-a" onClick={()=>setRun(r=>!r)}>{run?<><Pause size={18}/>Pause</>:<><Play size={18}/>Resume</>}</button>
        :<button className="btn btn-a" onClick={startWork}><Play size={18}/>Start {step.t}s timer</button>)
-      :<button className="btn btn-a" onClick={completeStep}><Check size={18}/>Done, {step.r} reps</button>}
+      :<button className="btn btn-a" onClick={()=>completeStep()}><Check size={18}/>Log {reps??step.r} reps</button>}
      <button className="btn btn-g !px-3" onClick={skipEx} aria-label="Skip exercise" title="Skip exercise"><SkipForward size={18}/></button>
     </div>
-    {step.t&&mode==="work"&&<button className="btn btn-g w-full mt-2" onClick={()=>{setRun(false);completeStep()}}><Check size={18}/>Finish hold early</button>}
+    {step.t&&mode==="work"&&<button className="btn btn-g w-full mt-2" onClick={()=>{setRun(false);completeStep(true)}}><Check size={18}/>Finish hold early (logs {Math.max(0,step.t-left)}s)</button>}
     {canSwap&&<button className={"btn w-full mt-2 "+(swapped?"btn-g":"btn-c")} onClick={toggleSwap}><RefreshCw size={18}/>{swapped?"Back to standard version":"Swap for gentler alternative"}</button>}
 
     <div className="mt-5">
@@ -1258,25 +1281,24 @@ function Player({session,st,onFinish,onQuit}){
 /* ---------- Finish modal ---------- */
 function Finish({res,onFeel}){return <Modal label="Session complete">
  <div className="text-center">
-  <div className="pop inline-grid place-items-center w-20 h-20 rounded-full bga text-black mb-3"><Trophy size={40}/></div>
-  <h2 className="fd text-2xl">Session complete</h2>
-  {res.flow&&<div className="pop mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bgb text-black font-bold"><Zap size={16}/>2× Daily Flow!</div>}
-  <div className="grid grid-cols-2 gap-2 my-4">
-   <div className="card p-3"><div className="fd text-2xl ta">+{res.xp}</div><div className="text-xs text-white/55">XP</div></div>
-   <div className="card p-3"><div className="fd text-2xl tc">+{res.coins}</div><div className="text-xs text-white/55">Groove Coins</div></div>
-  </div>
-  {res.rankUp&&<div className="pop card p-3 mb-3 glow"><Sparkles className="inline ta" size={18}/> New rank: <b className="ta">{res.rankUp}</b></div>}
-  {res.unlocks.map(u=><div key={u} className="pop card p-3 mb-3"><Unlock className="inline tb" size={18}/> Move unlocked: <b className="tb">{u}</b></div>)}
-  {res.extra&&<p className="text-sm text-white/60 mb-3">Bonus routines earn XP and coins. Your morning and evening routines drive your streak and phase.</p>}
-  {!res.flow&&res.slot!=="recovery"&&<p className="text-sm text-white/60 mb-3">Do the {res.other} routine today to trigger the 2× Daily Flow bonus and extend your streak.</p>}
-  <p className="font-semibold mt-2 mb-2">How did that feel?</p>
-  <div className="grid grid-cols-3 gap-2">
-   <button className="btn btn-g" onClick={()=>onFeel("easy")}>Too easy</button>
-   <button className="btn btn-a" onClick={()=>onFeel("right")}>Just right</button>
-   <button className="btn btn-g" onClick={()=>onFeel("hard")}>Too hard</button>
-  </div>
-  <p className="text-xs text-white/45 mt-3">This decides when the app suggests moving you up a phase. You'll never be moved up automatically.</p>
- </div></Modal>}
+  <div className="pop inline-grid place-items-center w-16 h-16 rounded-full bga text-black mb-3"><Check size={34}/></div>
+  <h2 className="fd text-2xl">Session logged</h2>
+  <p className="text-sm text-white/60 mt-1">{res.completed} of {res.total} exercises{res.swaps?` · ${res.swaps} gentler swap${res.swaps>1?"s":""}`:""}</p>
+ </div>
+ {res.rows.length>0&&<div className="mt-4 space-y-2">{res.rows.map(r=><div key={r.id} className="card p-3 text-sm">
+  <div className="flex justify-between gap-2"><b>{EX[r.id].name}</b>{r.pb&&<span className="text-xs px-2 py-0.5 rounded-full bgb text-black font-bold">New best</span>}</div>
+  <div className="text-white/65 mt-0.5">{r.sets.map(x=>fmtSet(x,r.timed)).join(", ")} <span className="text-white/40">(target {r.tgt.v}{r.timed?"s":""}{r.tgt.kg?` @ ${r.tgt.kg} kg`:""})</span></div>
+  <div className={"text-xs mt-1 "+(r.hit?"tb":"text-white/50")}>{r.hit?"All sets hit. The target goes up next time if today felt OK.":"Not every set reached the target. Same target next time."}</div>
+ </div>)}</div>}
+ {res.unlocks.map(u=><div key={u} className="pop card p-3 mt-2 text-sm"><Unlock className="inline tb" size={16}/> New progression unlocked: <b className="tb">{u}</b></div>)}
+ <p className="font-semibold mt-5 mb-2 text-center">How did that feel?</p>
+ <div className="grid grid-cols-3 gap-2">
+  <button className="btn btn-g" onClick={()=>onFeel("easy")}>Too easy</button>
+  <button className="btn btn-a" onClick={()=>onFeel("right")}>Just right</button>
+  <button className="btn btn-g" onClick={()=>onFeel("hard")}>Too hard</button>
+ </div>
+ <p className="text-xs text-white/45 mt-3 text-center">"Too hard" holds your targets steady next time. Phases and targets never go up without a comfortable session first.</p>
+</Modal>}
 
 /* ---------- Dashboard ---------- */
 function Week({days}){const today=dayKey();const ks=Array.from({length:7},(_,j)=>addDays(today,j-6));
@@ -1330,24 +1352,17 @@ function Hero({st,set,launch,goRoutine,goTo}){
  </section>}
 
 function Dashboard({st,set,launch,goTo,goRoutine}){
- const r=rankOf(st.xp);const nextR=RANKS[r+1];const pct=nextR?Math.round((st.xp-RANKS[r].xp)/(nextR.xp-RANKS[r].xp)*100):100;
- const today=st.days[dayKey()]||{};const streak=streakOf(st.days);
+
+ const today=st.days[dayKey()]||{};const wk=Array.from({length:7},(_,j)=>addDays(dayKey(),-j));const weekN=st.log.filter(l=>wk.includes(l.date)).length;const totalN=st.log.length;
  const ph=PHASES[st.phase];const recentFeel=st.feel.slice(-3);const recentCI=st.log.slice(-3).map(l=>Math.max(l.ci?.back||0,l.ci?.shoulder||0));
  const ready=ph.need&&st.phaseSessions>=ph.need&&!recentFeel.includes("hard")&&recentCI.every(v=>v<=3);
  
- const badge=st.badges.map(b=>BADGES.find(x=>x.id===b)).filter(Boolean);
 return <div className="space-y-4">
   <Hero st={st} set={set} launch={launch} goRoutine={goRoutine} goTo={goTo}/>
   <NextUnlockCard st={st} go={goRoutine} compact/>
-  <section className="card p-4 relative overflow-hidden">
-   <div className="flex items-center justify-between gap-3"><div><div className="flex items-center gap-2 text-xs text-white/55"><Trophy size={14} className="ta"/>Rank {r+1} of {RANKS.length}</div><div className="fd text-xl leading-tight mt-0.5">{RANKS[r].n}</div></div>
-    <div className="text-right text-sm"><div className="ta font-bold">{st.xp} XP</div><div className="text-xs text-white/50">{nextR?`${nextR.xp-st.xp} to ${nextR.n}`:"Max rank"}</div></div></div>
-   <div className="h-2.5 rounded-full bg-white/10 mt-3 overflow-hidden"><div className="h-full rounded-full bga transition-all duration-700" style={{width:pct+"%"}}/></div>
-   {badge.length>0&&<div className="flex flex-wrap gap-1.5 mt-3">{badge.map(b=>{const I=ICONS[b.icon];return <span key={b.id} className="text-xs px-2 py-1 rounded-full bg-white/10 flex items-center gap-1"><I size={12} className="tc"/>{b.name}</span>})}</div>}
-  </section>
   <div className="grid grid-cols-3 gap-2">
-   <Stat icon={Flame} label="Flow streak" value={`${streak} d`} cls="tc"/>
-   <Stat icon={Coins} label="Coins" value={st.coins} cls="tb"/>
+   <Stat icon={Activity} label="This week" value={`${weekN} sessions`} cls="tc"/>
+   <Stat icon={ListChecks} label="All time" value={totalN} cls="tb"/>
    <Stat icon={TrendingUp} label="Phase" value={st.phase+1} cls="ta"/>
   </div>
   {ready&&<section className="card p-4 border-[var(--b)] rise">
@@ -1356,7 +1371,7 @@ return <div className="space-y-4">
    <div className="flex gap-2 mt-3"><button className="btn btn-b" onClick={()=>set(s=>({...s,phase:s.phase+1,phaseSessions:0,feel:[]}))}>Move up</button><button className="btn btn-g" onClick={()=>set(s=>({...s,phaseSessions:Math.max(0,s.phaseSessions-3)}))}>Stay here a bit longer</button></div>
   </section>}
   <section className="card p-4">
-   <div className="flex justify-between items-baseline mb-3"><h2 className="font-bold">This week</h2><span className="text-xs text-white/50">Both routines in a day = Daily Flow</span></div>
+   <div className="flex justify-between items-baseline mb-3"><h2 className="font-bold">This week</h2><span className="text-xs text-white/50">Morning and evening sessions</span></div>
    <Week days={st.days}/>
   </section>
   <section className="card p-4">
@@ -1411,45 +1426,42 @@ function SkillTree({st,set,go}){const [b,setB]=useState("calisthenics");const [q
  <p className="text-xs text-white/45">Gentler swaps count toward the exercise they replace, so a flare-up day never costs you progress. Freeze and bar preps keep your feet or knees supported until the later nodes.</p>
 </div>}
 
-/* ---------- Shop ---------- */
-function Shop({st,set,toast}){const [name,setName]=useState("");const [price,setPrice]=useState("");const [rf,setRf]=useState("all");const [rq,setRq]=useState("");
- const rws=st.rewards.filter(r=>(rf!=="afford"||r.price<=st.coins)&&(!rq||matchQ(norm(r.name),rq))).sort((a,b)=>rf==="cheap"?a.price-b.price:0);
- const buy=(cost,fn,label)=>{if(st.coins<cost){toast("Not enough Groove Coins yet");return}set(s=>fn({...s,coins:s.coins-cost}));toast(label)};
- return <div className="space-y-5">
-  <div className="flex items-end justify-between gap-3"><div><h1 className="fd text-3xl leading-[1.05]">Reward shop</h1><p className="text-white/60 mt-1">Spend the coins you earn from workouts.</p></div>
-   <div className="card px-4 py-2 flex items-center gap-2 tb fd text-xl"><Coins size={20}/>{st.coins}</div></div>
-
-  <section><h2 className="font-bold mb-2 flex items-center gap-2"><Gift size={18} className="tc"/>Your real-world rewards</h2>
-   {st.rewards.length>3&&<div className="space-y-2 mb-2"><SearchBox id="rw-q" value={rq} onChange={setRq} placeholder="Search your rewards"/></div>}
-   <div className="mb-2"><Chips label="Reward filter" value={rf} onChange={setRf} items={[["all","All",st.rewards.length],["afford","Can afford now",st.rewards.filter(r=>r.price<=st.coins).length],["cheap","Cheapest first"]]}/></div>
-   {rws.length===0&&<p className="text-sm text-white/55">No rewards match.</p>}
-   <div className="space-y-2">{rws.map(r=><div key={r.id} className="card p-3 flex items-center gap-3">
-    <div className="flex-1"><div className="font-semibold">{r.name}</div><div className="text-sm tb">{r.price} coins</div></div>
-    <button className="btn btn-b !min-h-[40px]" onClick={()=>buy(r.price,s=>({...s,redeemed:[{id:uid(),name:r.name,price:r.price,date:dayKey()},...s.redeemed]}),`Redeemed: ${r.name}. Enjoy it!`)}>Redeem</button>
-    <button className="btn btn-g !px-3 !min-h-[40px]" aria-label={"Delete "+r.name} onClick={()=>set(s=>({...s,rewards:s.rewards.filter(x=>x.id!==r.id)}))}><Trash2 size={16}/></button>
-   </div>)}</div>
-   <form className="card p-3 mt-2 grid grid-cols-[minmax(0,1fr)_6rem_auto] gap-2" onSubmit={e=>{e.preventDefault();const p=parseInt(price,10);if(!name.trim()||!(p>0))return;set(s=>({...s,rewards:[...s.rewards,{id:uid(),name:name.trim().slice(0,60),price:p}]}));setName("");setPrice("")}}>
-    <input id="rw-name" aria-label="Reward name" className="rounded-xl bg-white/5 border border-white/10 px-3 min-h-[44px]" placeholder="e.g. New sneakers" value={name} onChange={e=>setName(e.target.value)}/>
-    <input id="rw-price" aria-label="Coin price" type="number" min="1" inputMode="numeric" className="rounded-xl bg-white/5 border border-white/10 px-3 min-h-[44px]" placeholder="Coins" value={price} onChange={e=>setPrice(e.target.value)}/>
-    <button className="btn btn-a !px-3" aria-label="Add reward"><Plus size={18}/></button>
-   </form>
+/* ---------- Progress ---------- */
+function Spark({h,timed}){const pts=h.slice(-12).map(e=>{const top=e.sets.reduce((m,x)=>Math.max(m,x.v),0);const kg=e.sets.reduce((m,x)=>Math.max(m,x.kg||0),0);return {top,kg,e}});
+ const mx=Math.max(1,...pts.map(p=>p.top));const anyKg=pts.some(p=>p.kg);
+ return <div className="flex items-end gap-1 h-12" aria-label="Recent sessions">{pts.map((p,i)=><div key={i} className="flex-1 flex flex-col items-center justify-end h-full" title={`${p.e.d}: ${p.top}${timed?"s":" reps"}${p.kg?" @ "+p.kg+" kg":""}`}>
+  <div className={"w-full rounded-t "+(i===pts.length-1?"bga":"bg-white/25")} style={{height:Math.max(8,p.top/mx*100)+"%"}}/>{anyKg&&<div className="text-[9px] text-white/45 leading-none mt-0.5">{p.kg||""}</div>}</div>)}</div>}
+function ProgressView({st}){const [q,setQ]=useState("");const [f,setF]=useState("all");const [open,setOpen]=useState(null);const hist=st.hist||{};
+ const ids=Object.keys(OV).filter(id=>EX[id]);const has=id=>(hist[id]||[]).length>0;
+ const groupOf=id=>{const e=EX[id];return e.tag==="Bar"?"bar":e.tag==="Bars"?"pbars":OV[id].joint==="knee"?"legs":OV[id].mode==="hold"?"holds":"push"};
+ const list=ids.filter(id=>(f==="all"||(f==="logged"?has(id):f==="load"?!!OV[id].load:groupOf(id)===f))&&(!q||matchQ(exText(id),q)))
+  .sort((a,b)=>(has(b)-has(a))||(((hist[b]||[]).slice(-1)[0]?.sid||0)-((hist[a]||[]).slice(-1)[0]?.sid||0))||EX[a].name.localeCompare(EX[b].name));
+ const weeks=Array.from({length:8},(_,j)=>{const end=addDays(dayKey(),-7*j);const days=Array.from({length:7},(_,k)=>addDays(end,-k));return {label:j===0?"This wk":`${j}w ago`,n:st.log.filter(l=>days.includes(l.date)).length}}).reverse();
+ const mxw=Math.max(1,...weeks.map(w=>w.n));const ci=st.log.slice(-1)[0]?.ci;
+ return <div className="space-y-4">
+  <div><h1 className="fd text-3xl leading-[1.05]">Progress</h1><p className="text-white/60 mt-1">What you actually did, set by set, and your next target for each strength exercise. Targets go up gradually only when you hit every set on a comfortable day.</p></div>
+  <section className="card p-4"><div className="flex justify-between items-baseline"><h2 className="font-bold">Sessions per week</h2><span className="text-xs text-white/50">{st.log.length} logged in total</span></div>
+   <div className="grid grid-cols-8 gap-1.5 items-end h-24 mt-3">{weeks.map((w,i)=><div key={i} className="flex flex-col items-center justify-end h-full"><div className="text-xs text-white/60">{w.n||""}</div><div className={"w-full rounded-t "+(i===7?"bga":"bg-white/25")} style={{height:Math.max(4,w.n/mxw*70)+"%"}}/><div className="text-[13px] text-white/45 mt-1 whitespace-nowrap">{i===7?"Now":`-${7-i}w`}</div></div>)}</div>
   </section>
-
-  <section><h2 className="font-bold mb-2 flex items-center gap-2"><Sparkles size={18} className="ta"/>Themes</h2>
-   <div className="grid grid-cols-2 gap-2">{THEMES.map(t=>{const own=st.ownedThemes.includes(t.id);const on=st.theme===t.id;
-    return <button key={t.id} className={"card p-3 text-left "+(on?"glow":"")} onClick={()=>own?set(s=>({...s,theme:t.id})):buy(t.price,s=>({...s,ownedThemes:[...s.ownedThemes,t.id],theme:t.id}),`Theme unlocked: ${t.name}`)}>
-     <div className="flex gap-1 mb-2">{[t.a,t.b,t.c].map(c=><span key={c} className="w-6 h-6 rounded-full" style={{background:c}}/>)}</div>
-     <div className="font-semibold">{t.name}</div><div className="text-xs text-white/55">{on?"In use":own?"Owned · tap to use":`${t.price} coins`}</div></button>})}</div>
-  </section>
-
-  <section><h2 className="font-bold mb-2 flex items-center gap-2"><Award size={18} className="tc"/>Badges</h2>
-   <div className="grid grid-cols-2 gap-2">{BADGES.map(b=>{const own=st.badges.includes(b.id);const I=ICONS[b.icon];
-    return <button key={b.id} disabled={own} className="card p-3 text-left disabled:opacity-100" onClick={()=>buy(b.price,s=>({...s,badges:[...s.badges,b.id]}),`Badge earned: ${b.name}`)}>
-     <I size={22} className={own?"tc":"text-white/40"}/><div className="font-semibold mt-1">{b.name}</div><div className="text-xs text-white/55">{own?"Owned · shown on your dashboard":`${b.price} coins`}</div></button>})}</div>
-  </section>
-
-  {st.redeemed.length>0&&<section><h2 className="font-bold mb-2">Redeemed</h2>
-   <div className="card divide-y divide-white/5">{st.redeemed.slice(0,12).map(r=><div key={r.id} className="p-3 flex justify-between text-sm"><span>{r.name}</span><span className="text-white/50">{r.date} · {r.price}</span></div>)}</div></section>}
+  <SearchBox id="pg-q" value={q} onChange={setQ} placeholder="Search tracked exercises"/>
+  <Chips label="Filter tracked exercises" value={f} onChange={setF} items={[["all","All",ids.length],["logged","Logged",ids.filter(has).length],["bar","Pull-up bar"],["pbars","Parallettes"],["push","Push & pull"],["legs","Legs & knees"],["holds","Core & holds"],["load","Can add load"]]}/>
+  {list.length===0&&<p className="text-sm text-white/55">Nothing matches. Clear the search or pick another filter.</p>}
+  <div className="space-y-2">{list.map(id=>{const ex=EX[id];const h=hist[id]||[];const T=targetFor(id,st,ci);const last=h[h.length-1];const b=bestOf(h);const isO=open===id;
+   return <div key={id} className="card">
+    <button className="w-full p-4 text-left min-h-[44px]" aria-expanded={isO} onClick={()=>setOpen(isO?null:id)}>
+     <div className="flex justify-between gap-3"><div><div className="font-semibold">{ex.name}</div><div className="text-xs text-white/50">{ex.area}{OV[id].load?" · can add load":""}</div></div>
+      <div className="text-right text-sm shrink-0"><div className="text-xs text-white/50">Next target</div><div className={"font-bold "+(T.change==="up"?"tb":T.change==="down"?"tc":"ta")}>{T.s}×{T.v}{T.timed?"s":""}{T.kg?` @ ${T.kg} kg`:""}</div></div></div>
+     {h.length>0?<div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 items-end mt-3"><Spark h={h} timed={T.timed}/>
+      <div className="text-right text-xs text-white/55"><div>Last: {last.sets.map(x=>fmtSet(x,T.timed)).join(", ")}</div><div>Best: {fmtSet(b,T.timed)}</div><div>{h.length} sessions</div></div></div>
+      :<div className="text-xs text-white/45 mt-2">Not logged yet. It appears in your routines, the skill tree or the library.</div>}
+    </button>
+    {isO&&<div className="px-4 pb-4 text-sm rise">
+     {T.note&&<p className="text-white/65 mb-2">{T.note}</p>}
+     <p className="text-xs text-white/45 mb-2">Range: {OV[id].mode==="hold"?`holds rise ${OV[id].step}s a session`:"reps rise 1 a session"} up to {OV[id].cap}{OV[id].mode==="hold"?"s":""}{OV[id].load?`, then add ${OV[id].load} kg and start again`:", then move on in the skill tree"}.</p>
+     {h.length>0&&<table className="w-full text-left text-sm"><thead><tr className="text-white/50"><th className="py-1 font-semibold">Date</th><th className="py-1 font-semibold">Sets</th><th className="py-1 font-semibold">Target</th></tr></thead>
+      <tbody>{h.slice().reverse().slice(0,15).map((e,k)=><tr key={k} className="border-t border-white/5"><td className="py-1.5 pr-2 whitespace-nowrap">{e.d.slice(5)}</td><td className="py-1.5 pr-2">{e.sets.map(x=>fmtSet(x,T.timed)).join(", ")}{e.f==="hard"?" · felt hard":""}</td><td className="py-1.5 whitespace-nowrap">{e.tgt.v}{T.timed?"s":""}{e.tgt.kg?` @ ${e.tgt.kg}`:""}</td></tr>)}</tbody></table>}
+    </div>}
+   </div>})}</div>
  </div>}
 
 /* ---------- Goals ---------- */
@@ -1529,7 +1541,7 @@ function Routines({st,set,toast,go}){const [edit,setEdit]=useState(null);const [
  const allCustom=st.custom||[];const custom=allCustom.filter(r=>pass(r,f));const anyShown=custom.length+PREBUILT.filter(r=>pass(r,f)).length;
  const saveR=r=>{set(s=>{const c=s.custom||[];return {...s,custom:c.some(x=>x.id===r.id)?c.map(x=>x.id===r.id?r:x):[...c,r]}});setEdit(null);toast("Routine saved")};
  return <div className="space-y-5">
-  <div><h1 className="fd text-3xl leading-[1.05]">Routines</h1><p className="text-white/60 mt-1">Goal paths and bonus sessions for any time of day. They earn XP and coins. Your morning and evening routines still drive your streak and phase.</p></div>
+  <div><h1 className="fd text-3xl leading-[1.05]">Routines</h1><p className="text-white/60 mt-1">Goal paths and bonus sessions for any time of day. Everything you log here feeds your progress history. Your morning and evening routines drive your phase.</p></div>
   <GoalPanel st={st} set={set} go={go}/>
   <section><h2 className="font-bold mb-1">Recommended for your next unlocks</h2><p className="text-sm text-white/55 mb-2">Short sessions built from the exercises each skill branch still needs.</p>
    <div className="grid sm:grid-cols-2 gap-2">{BRANCHES.map(x=><NextUnlockCard key={x.id} st={st} go={go} branch={x.id} compact/>)}</div></section>
@@ -1602,6 +1614,9 @@ function SettingsView({st,set,toast}){const [confirm,setConfirm]=useState(false)
    {["morning","evening"].map(k=><div key={k}><label htmlFor={"rest-"+k} className="flex justify-between font-semibold"><span>Rest between exercises ({k})</span><span className="ta">{st.rest[k]}s</span></label>
     <input id={"rest-"+k} type="range" min="5" max="60" step="5" value={st.rest[k]} onChange={e=>{const v=+e.target.value;set(s=>({...s,rest:{...s.rest,[k]:v}}))}}/></div>)}
   </section>
+  <section className="card p-4"><div className="font-semibold mb-2">Colour theme</div>
+   <div className="grid grid-cols-2 gap-2">{THEMES.map(t=><button key={t.id} className={"rounded-xl p-3 text-left border "+(st.theme===t.id?"bda":"border-white/10")} aria-pressed={st.theme===t.id} onClick={()=>set(s=>({...s,theme:t.id}))}>
+    <div className="flex gap-1 mb-1.5">{[t.a,t.b,t.c].map(c=><span key={c} className="w-4 h-4 rounded-full" style={{background:c}}/>)}</div><span className="text-sm">{t.name}</span></button>)}</div></section>
   <section className="card p-4"><div className="font-semibold mb-2">Training phase</div>
    <div className="grid grid-cols-2 gap-2">{PHASES.map((p,j)=><button key={p.name} className={"btn "+(st.phase===j?"btn-a":"btn-g")} onClick={()=>set(s=>({...s,phase:j,phaseSessions:0}))}>{j+1}. {p.name}</button>)}</div>
    <p className="text-xs text-white/50 mt-2">Drop back a phase any time a flare-up makes the current doses feel hard.</p></section>
@@ -1616,7 +1631,7 @@ function SettingsView({st,set,toast}){const [confirm,setConfirm]=useState(false)
 /* ---------- App ---------- */
 function App(){
  const [st,setSt]=useState(load);const [tab,setTab]=useState("home");const [check,setCheck]=useState(null);const [session,setSession]=useState(null);
- const [result,setResult]=useState(null);const [confetti,setConfetti]=useState(0);const [msg,setMsg]=useState("");
+ const [result,setResult]=useState(null);const [msg,setMsg]=useState("");
  const set=useCallback(f=>setSt(s=>f(s)),[]);
  useEffect(()=>{save(st);window.claude?.hot?.snapshot?.(()=>st)},[st]);
  useEffect(()=>{const t=THEMES.find(x=>x.id===st.theme)||THEMES[0];const r=document.documentElement.style;r.setProperty("--a",t.a);r.setProperty("--b",t.b);r.setProperty("--c",t.c)},[st.theme]);
@@ -1626,35 +1641,39 @@ function App(){
  function launchRoutine(r){setCheck({slot:"extra",title:r.name,ids:r.ids,goalId:r.goalId})}
  function start(choice,ci){const {slot,title,ids,goalId}=check;setCheck(null);
   if(choice==="recovery")setSession({slot:slot==="extra"?"extra":slot,variant:"recovery",ci});else setSession({slot,variant:"full",ci,title,ids,goalId});}
- function finish({completed,total,swaps,doneIds=[]}){const {slot,variant,ci}=session;const k=dayKey();
-  const extra=slot==="extra";const prevDay=st.days[k]||{};const already=extra||prevDay[slot];const other=slot==="morning"?"evening":"morning";
-  const flow=!already&&!!prevDay[other];
-  let xp=completed*10+(completed===total?50:20);let coins=Math.round(xp/5);if(flow){xp*=2;coins*=2}
-  const oldRank=rankOf(st.xp);
-  const ns={...st,xp:st.xp+xp,coins:st.coins+coins,days:extra?{...st.days,[k]:{...prevDay,extra:(prevDay.extra||0)+1}}:{...st.days,[k]:{...prevDay,[slot]:true}},
+ function finish({completed,total,swaps,doneIds=[],tracked=[]}){const {slot,variant,ci}=session;const k=dayKey();const sid=Date.now();
+  const extra=slot==="extra";const prevDay=st.days[k]||{};
+  const ns={...st,days:extra?{...st.days,[k]:{...prevDay,extra:(prevDay.extra||0)+1}}:{...st.days,[k]:{...prevDay,[slot]:true}},
    counts:(()=>{const c=extra?"extra":variant==="recovery"?"recovery":slot;return {...st.counts,[c]:(st.counts[c]||0)+1}})(),
    phaseSessions:variant==="recovery"||extra?st.phaseSessions:st.phaseSessions+1,
-   log:[...st.log.slice(-60),{date:k,slot,variant,xp,coins,ci,swaps}]};
+   log:[...st.log.slice(-200),{date:k,sid,slot,variant,title:session.title||null,ci,swaps,completed,total}]};
   if(session.goalId&&variant!=="recovery"){const g=(st.goals||{})[session.goalId]||{stage:0,sessions:0};ns.goals={...(st.goals||{}),[session.goalId]:{...g,sessions:g.sessions+1}}}
   const ec={...(st.exCount||{})};[...new Set(doneIds)].forEach(id=>{ec[id]=(ec[id]||0)+1});ns.exCount=ec;
+  const hist={...(st.hist||{})};const rows=[];
+  tracked.forEach(t=>{const ex=EX[t.id];const timed=!!t.tgt.timed;const prevBest=bestOf(hist[t.id]);
+   const e={d:k,sid,sets:t.sets.map(x=>({v:x.v,kg:x.kg||0})),tgt:{s:t.tgt.s,v:t.tgt.v,kg:t.tgt.kg||0}};hist[t.id]=[...(hist[t.id]||[]).slice(-59),e];
+   if(OV[t.id]){const nb=bestOf([e]);const pb=!!nb&&(!prevBest||(nb.kg||0)>(prevBest.kg||0)||((nb.kg||0)===(prevBest.kg||0)&&nb.v>prevBest.v));
+    rows.push({id:t.id,sets:e.sets,tgt:e.tgt,timed,pb:pb&&!!prevBest,hit:e.sets.length>=e.tgt.s*(ex.side?2:1)&&e.sets.every(x=>x.v>=e.tgt.v)})}});
+  ns.hist=hist;
   const unlocks=unlockAll(ns);
-  const nr=rankOf(ns.xp);setSt(ns);setSession(null);setConfetti(c=>c+1);beep(784,.12);setTimeout(()=>beep(1046,.25),140);
-  setResult({xp,coins,flow,rankUp:nr>oldRank?RANKS[nr].n:null,unlocks,slot:extra?"recovery":variant==="recovery"?"recovery":slot,other,extra});}
- function feel(f){set(s=>({...s,feel:[...s.feel.slice(-9),f]}));setResult(null);
-  if(f==="hard")toast("Noted. Use the gentler swaps next time, or drop back a phase in Settings.");else if(f==="easy")toast("Nice. Keep the form crisp; the next phase comes with time.");}
+  setSt(ns);setSession(null);beep(784,.12);setTimeout(()=>beep(1046,.25),140);
+  setResult({sid,completed,total,swaps,rows,unlocks});}
+ function feel(f){const sid=result?.sid;set(s=>{const h={...(s.hist||{})};for(const id in h){const a=h[id];const L=a[a.length-1];if(L&&L.sid===sid)h[id]=[...a.slice(0,-1),{...L,f}]}
+  return {...s,hist:h,feel:[...s.feel.slice(-9),f],log:s.log.map(l=>l.sid===sid?{...l,f}:l)}});setResult(null);
+  if(f==="hard")toast("Noted. Targets hold steady next time. Use the gentler swaps, or drop back a phase in Settings.");else if(f==="easy")toast("Good. Targets you fully hit will step up next session.");}
 
- const tabs=[["home","Home",Home],["routines","Routines",ListChecks],["skills","Skills",GitBranch],["shop","Shop",ShoppingBag],["library","Library",BookOpen]];
+ const tabs=[["home","Home",Home],["routines","Routines",ListChecks],["skills","Skills",GitBranch],["progress","Progress",TrendingUp],["library","Library",BookOpen]];
  return <div className="min-h-screen grid-bg pb-24">
   <header className="max-w-3xl mx-auto px-4 pt-5 pb-3 flex items-center justify-between">
    <div className="fd text-2xl"><span className="ta">Flu</span>idity</div>
-   <div className="flex items-center gap-3 text-sm"><span className="flex items-center gap-1 tc"><Flame size={16}/>{streakOf(st.days)}</span><span className="flex items-center gap-1 tb"><Coins size={16}/>{st.coins}</span>
+   <div className="flex items-center gap-3 text-sm">
     <button className={"btn btn-g !px-3 !min-h-[40px] "+(tab==="settings"?"ta":"")} aria-label="Settings" onClick={()=>setTab("settings")}><Settings size={18}/></button></div>
   </header>
   <main className="max-w-3xl mx-auto px-4">
    {tab==="home"&&<Dashboard st={st} set={set} launch={launch} goTo={setTab} goRoutine={launchRoutine}/>}
    {tab==="routines"&&<Routines st={st} set={set} toast={toast} go={launchRoutine}/>}
    {tab==="skills"&&<SkillTree st={st} set={set} go={launchRoutine}/>}
-   {tab==="shop"&&<Shop st={st} set={set} toast={toast}/>}
+   {tab==="progress"&&<ProgressView st={st}/>}
    {tab==="library"&&<Library st={st}/>}
    {tab==="settings"&&<SettingsView st={st} set={set} toast={toast}/>}
   </main>
@@ -1664,7 +1683,6 @@ function App(){
   {check&&<CheckIn slot={check.slot} title={check.title} onClose={()=>setCheck(null)} onStart={(c,ci)=>start(c,ci)}/>}
   {session&&<Player session={session} st={st} onFinish={finish} onQuit={()=>setSession(null)}/>}
   {result&&<Finish res={result} onFeel={feel}/>}
-  <Confetti go={confetti}/>
   {msg&&<div role="status" className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 card px-4 py-3 text-sm rise max-w-[90vw]">{msg}</div>}
  </div>}
 
