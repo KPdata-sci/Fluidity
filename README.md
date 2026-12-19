@@ -12,6 +12,7 @@ Open `index.html` in a browser. It's a single-file React app (React, Tailwind, l
 - **Progression**: 4 phases (Ground Zero, Foundation, Build, Flow). You move up only when you choose to, after enough comfortable sessions.
 - **Routines**: pre-built routines in 8 categories (strength, flexibility, animal movement, mobility and knees, back and shoulder care, bar and parallettes, breaking, meditation), plus a builder for your own.
 - **Goal paths**: Windmill, Flare, Air Flare, First Pull-Up and L-Sit, with 4 staged workouts each.
-- **Gamification**: XP and breaking ranks, 2× Daily Flow bonus and streak, a skill tree of freeze and footwork unlocks, and a shop for themes, badges and your own real-world rewards.
+- **Training log and progressive overload**: log sets, reps, holds and added weight per exercise. For moves like pull-ups, parallette holds, split squats and bridges the app suggests the next target (one more rep or a few more seconds, then a little weight or the next skill-tree progression), holds the target when a joint check-in is sore or the last session felt hard, and steps back after two missed sessions. A Progress tab shows weekly sessions and each exercise's history.
+- **Skill tree**: five branches of progressions (breaking, calisthenics, parallettes, mobility, animal) that open from the exercises you complete.
 
 Exercise content draws on McGill's Big 3, rotator cuff and scapular rehab drills, knees-over-toes regressions, animal movement and beginner breaking conditioning. It is general fitness guidance, not medical advice.
